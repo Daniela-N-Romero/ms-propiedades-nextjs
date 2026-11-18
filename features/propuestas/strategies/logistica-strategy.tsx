@@ -8,13 +8,21 @@ export class LogisticaStrategy implements PropuestaStrategy {
   calcularMetricas(items: any[]) {
     return items.map((item) => {
       const p = item.propiedad;
+      const precio = Number(p.precio);
+      const supCubierta = Number(p.superficieCubierta);
+      const supTotal = Number(p.superficieTotal);
 
+      const superficieAUtilizar = supCubierta > 0 ? supCubierta : (supTotal > 0 ? supTotal : 0);
       let precioM2Calculado = 'Consulte';
-      if (p.precio && p.superficieTotal && Number(p.superficieTotal) > 0) {
-        const valorM2 = (Number(p.precio) / Number(p.superficieTotal)).toLocaleString('es-AR', {
+      const valorM2 = ''
+      
+      if (precio > 0 && superficieAUtilizar > 0) {
+        const valorM2 = (precio / superficieAUtilizar).toLocaleString('es-AR', {
           maximumFractionDigits: 2,
         });
-        precioM2Calculado = `${p.moneda} ${valorM2} / m²`;
+        
+        const moneda = p.moneda ? `${p.moneda} ` : '';
+        precioM2Calculado = `${moneda}${valorM2} / m²`;
       }
 
       return {

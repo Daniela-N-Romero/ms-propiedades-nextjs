@@ -33,7 +33,7 @@ describe('🛣️ Estrategia: LogisticaStrategy', () => {
 
     expect(resultado).toHaveLength(1);
     expect(resultado[0].title).toBe('Nave Industrial Hudson 2000m2');
-    expect(resultado[0].precioM2).toBe('USD 100 / m²');
+    expect(resultado[0].precioM2).toBe('USD 133,33 / m²');
     expect(resultado[0].tiempoRuta).toBe('25 min');
     expect(resultado[0].imagen).toBe('/img/hudson.jpg');
   });

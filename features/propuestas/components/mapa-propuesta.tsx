@@ -40,23 +40,32 @@ function MapController({ coords }: { coords: [number, number] }) {
   const map = useMap();
 
   useEffect(() => {
+    let isMounted = true;
+    let animationFrameId: number;
+
     if (!map || !isValidLatLng(coords[0], coords[1])) return;
 
     const container = map.getContainer();
+    if (!container) return;
 
     const handleResize = () => {
-      // 1. Corregimos primero las dimensiones internas del mapa
-      map.invalidateSize();
+      if (!isMounted) return;
 
-      // 2. Esperamos al siguiente frame de renderizado del navegador para centrar
-      requestAnimationFrame(() => {
-        if (map && isValidLatLng(coords[0], coords[1])) {
-          map.setView([Number(coords[0]), Number(coords[1])], 12, { animate: false });
+      animationFrameId = requestAnimationFrame(() => {
+        // Blindaje extra: verificar que el mapa siga activo y tenga contenedor válido
+        if (!isMounted || !map || !map.getContainer()) return;
+
+        try {
+          map.invalidateSize();
+          if (isValidLatLng(coords[0], coords[1])) {
+            map.setView([Number(coords[0]), Number(coords[1])], 14, { animate: false });
+          }
+        } catch (e) {
+          // Ignorar errores transitorios si el mapa se está desmontando
         }
       });
     };
 
-    // Usamos el ResizeObserver para detectar visibilidad y cambios de tamaño
     const resizeObserver = new ResizeObserver(() => {
       handleResize();
     });
@@ -64,6 +73,10 @@ function MapController({ coords }: { coords: [number, number] }) {
     resizeObserver.observe(container);
 
     return () => {
+      isMounted = false;
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+      }
       resizeObserver.disconnect();
     };
   }, [map, coords]);
@@ -179,7 +192,7 @@ const centroInicialSeguro: [number, number] = isValidLatLng(propCoords[0], propC
         </div>
       )}
 
-      <MapContainer center={centroInicialSeguro} zoom={10} className="w-full h-full" scrollWheelZoom={false}>
+      <MapContainer center={centroInicialSeguro} zoom={14} className="w-full h-full" scrollWheelZoom={false}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
