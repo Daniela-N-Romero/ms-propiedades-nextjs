@@ -23,7 +23,7 @@ interface GaleriaHeroProps {
   videoUrl?: string;
 }
 
-export default function GaleriaHero({
+export function GaleriaHero({
   titulo,
   codigo,
   categoria,

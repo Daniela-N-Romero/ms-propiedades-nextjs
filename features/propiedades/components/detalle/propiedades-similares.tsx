@@ -1,4 +1,4 @@
-import { PropertyCard } from "@/features/propiedades";
+import { PropertyCard } from "@/features/propiedades/components/property-card";
 
 interface PropiedadesSimilaresProps {
   propiedades: any[];

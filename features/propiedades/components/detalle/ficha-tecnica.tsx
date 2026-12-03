@@ -1,205 +1,189 @@
 import { formatPrecio } from "@/lib/utils-formatting";
 import { ICONOS_CARACTERISTICAS } from "@/types/caracteristicas";
 import { DescripcionExpandible } from "./descripcion-expandible";
+import { FeatureLineIcon } from "./feature-icon-mapper";
 
 interface FichaTecnicaProps {
-	precio: number;
-	moneda: string;
-	financiacion?: string | null;
-	superficieTotal: number | null;
-	superficieCubierta: number | null;
-	descripcion: string | null;
-	caracteristicas?: Record<string, any> | null;
-	subtipoNombre?: string;
+  precio: number;
+  moneda: string;
+  financiacion?: string | null;
+  superficieTotal: number | null;
+  superficieCubierta: number | null;
+  descripcion: string | null;
+  caracteristicas?: Record<string, any> | null;
+  subtipoNombre?: string;
+  afterHighlights?: React.ReactNode;
 }
 
-export const styles = {
-	// Highlights Bar )
-	highlightsContainer:
-		"bg-white rounded-2xl p-6 shadow-sm border border-slate-100 my-6 grid grid-cols-2 md:grid-cols-4 gap-3 divide-y md:divide-y-0 md:divide-x divide-slate-100",
-	highlightItem:
-		"md:pt-0 md:pl-6 first:pt-0 first:pl-0 flex flex-col justify-start md:justify-center",
-	highlightLabel:
-		"text-xs font-spartan font-bold text-slate-400 uppercase tracking-wider mb-1",
-	highlightValue: "text-xl md:text-2xl font-extrabold text-slate-900",
-	highlightPrice: "text-xl md:text-2xl font-extrabold text-brand-green",
-
-	// Bloque Principal de Ficha Técnica
-	sectionTitle:
-		"text-lg font-spartan font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2",
-	descriptionText:
-		"text-slate-600 leading-relaxed text-sm md:text-base whitespace-pre-line space-y-4",
-
-	// Grid de Características con Íconos
-	featuresGrid: "grid grid-cols-2 sm:grid-cols-3 gap-3 my-6",
-	featureCard:
-		"flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100/80 hover:bg-slate-100/50 transition-colors",
-	featureIcon:
-		"w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-base flex-shrink-0 border border-slate-100",
-	featureLabel: "text-xs font-semibold text-slate-700",
-};
-
-export default function FichaTecnica({
-	precio,
-	moneda,
-	financiacion,
-	superficieTotal,
-	superficieCubierta,
-	descripcion,
-	caracteristicas,
-	subtipoNombre,
+export function FichaTecnica({
+  precio,
+  moneda,
+  financiacion,
+  superficieTotal,
+  superficieCubierta,
+  descripcion,
+  caracteristicas,
+  subtipoNombre,
+  afterHighlights,
 }: FichaTecnicaProps) {
-	const formatCamelCase = (str: string) => {
-		return str
-			.replace(/([A-Z])/g, " $1")
-			.replace(/^./, (s) => s.toUpperCase())
-			.trim();
-	};
+  const formatCamelCase = (str: string) => {
+    return str
+      .replace(/([A-Z])/g, " $1")
+      .replace(/^./, (s) => s.toUpperCase())
+      .trim();
+  };
 
-	const caracteristicasValidas = Object.entries(caracteristicas || {}).filter(
-		([key, value]) => {
-			if (key === "bano" && caracteristicas?.banos !== undefined) return false;
-			if (value === null || value === undefined || value === "") return false;
-			if (typeof value === "boolean") return value === true;
-			if (typeof value === "number") return value > 0;
-			if (typeof value === "object" && value !== null) {
-				const obj = value as Record<string, any>;
-				if (obj.custom) return Boolean(obj.label);
-				return (
-					obj.valor !== undefined && obj.valor !== "" && obj.valor !== null
-				);
-			}
-			return true;
-		},
-	);
+  const caracteristicasValidas = Object.entries(caracteristicas || {}).filter(
+    ([key, value]) => {
+      if (key === "bano" && caracteristicas?.banos !== undefined) return false;
+      if (value === null || value === undefined || value === "") return false;
+      if (typeof value === "boolean") return value === true;
+      if (typeof value === "number") return value > 0;
+      if (typeof value === "object" && value !== null) {
+        const obj = value as Record<string, any>;
+        if (obj.custom) return Boolean(obj.label);
+        return (
+          obj.valor !== undefined && obj.valor !== "" && obj.valor !== null
+        );
+      }
+      return true;
+    }
+  );
 
-	return (
-		<div className="space-y-8">
-			{/* BARRA HIGHLIGHTS */}
-			<div className={styles.highlightsContainer}>
-				<div className={styles.highlightItem}>
-					<span className={styles.highlightLabel}>Valor de la Propiedad</span>
-					<span className={styles.highlightPrice}>
-						{formatPrecio(precio, moneda)}
-					</span>
-					{financiacion && (
-						<span className="inline-block text-[8px] font-bold text-emerald-700 bg-emerald-100 px-0.5 py-0.5 rounded-md">
-							💳 {financiacion}
-						</span>
-					)}
-				</div>
+  return (
+    <div className="space-y-6">
+      {/* BARRA HIGHLIGHTS COMPACTA */}
+      <div className="ms-card p-4 sm:p-6 grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4 md:divide-x md:divide-slate-100">
+        <div className="flex flex-col justify-center">
+          <span className="text-[10px] sm:text-xs font-spartan font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+            Valor
+          </span>
+          <span className="text-lg sm:text-2xl font-extrabold text-brand-green leading-tight">
+            {formatPrecio(precio, moneda)}
+          </span>
+          {financiacion && (
+            <span className="mt-1 inline-block text-[11px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-md w-fit">
+              {financiacion}
+            </span>
+          )}
+        </div>
 
-				<div className={styles.highlightItem}>
-					<span className={styles.highlightLabel}>Superficie Total</span>
-					<span className={styles.highlightValue}>
-						{superficieTotal
-							? `${superficieTotal.toLocaleString("es-AR")} m²`
-							: "Consultar"}
-					</span>
-				</div>
+        <div className="md:pl-5 flex flex-col justify-center">
+          <span className="text-[10px] sm:text-xs font-spartan font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+            Sup. Total
+          </span>
+          <span className="text-lg sm:text-2xl font-extrabold text-slate-900 leading-tight">
+            {superficieTotal
+              ? `${superficieTotal.toLocaleString("es-AR")} m²`
+              : "Consultar"}
+          </span>
+        </div>
 
-				<div className={styles.highlightItem}>
-					<span className={styles.highlightLabel}>Superficie Cubierta</span>
-					<span className={styles.highlightValue}>
-						{superficieCubierta
-							? `${superficieCubierta.toLocaleString("es-AR")} m²`
-							: "0 m²"}
-					</span>
-				</div>
+        <div className="md:pl-5 flex flex-col justify-center">
+          <span className="text-[10px] sm:text-xs font-spartan font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+            Sup. Cubierta
+          </span>
+          <span className="text-lg sm:text-2xl font-extrabold text-slate-900 leading-tight">
+            {superficieCubierta
+              ? `${superficieCubierta.toLocaleString("es-AR")} m²`
+              : "0 m²"}
+          </span>
+        </div>
 
-				<div className={styles.highlightItem}>
-					<span className={styles.highlightLabel}>Tipo de Inmueble</span>
-					<span className={styles.highlightValue}>
-						{subtipoNombre || "Industrial"}
-					</span>
-				</div>
-			</div>
+        <div className="md:pl-5 flex flex-col justify-center">
+          <span className="text-[10px] sm:text-xs font-spartan font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+            Tipo
+          </span>
+          <span className="text-base sm:text-xl font-extrabold text-slate-900 leading-tight">
+            {subtipoNombre || "Industrial"}
+          </span>
+        </div>
+      </div>
 
-			{/* DICCIONARIO DE CARACTERÍSTICAS */}
-			{caracteristicasValidas.length > 0 && (
-				<div>
-					<h3 className="text-base sm:text-lg font-spartan font-bold text-slate-900 uppercase tracking-wider mb-3 border-b border-slate-100 pb-2">
-						Equipamiento y Servicios
-					</h3>
-					<div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 my-4">
-						{caracteristicasValidas.map(([key, value]) => {
-							let label = "";
-							let icon = "✔";
-							let valorFormateado = "";
+      {/* BOTONES RÁPIDOS DE WHATSAPP EN MOBILE */}
+      {afterHighlights}
 
-							const valObj =
-								typeof value === "object" && value !== null
-									? (value as Record<string, any>)
-									: null;
+      {/* EQUIPAMIENTO Y SERVICIOS (Limpio, sin tarjetas grises pesadas) */}
+      {caracteristicasValidas.length > 0 && (
+        <div>
+          <h3 className="text-base sm:text-lg font-spartan font-bold text-slate-900 uppercase tracking-wider mb-3 border-b border-slate-100 pb-2">
+            Equipamiento y Servicios
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 py-1">
+            {caracteristicasValidas.map(([key, value]) => {
+              let label = "";
+              let rawEmoji = "";
+              let valorFormateado = "";
 
-							// A. Si es una característica PERSONALIZADA
-							if (valObj && valObj.custom) {
-								label = valObj.label;
-								icon = valObj.icon || "✨";
-							} else {
-								const metaKey =
-									key === "oficinasM2"
-										? "oficinas"
-										: key === "bano"
-											? "banos"
-											: key;
-								const meta = ICONOS_CARACTERISTICAS[metaKey] || {
-									label: formatCamelCase(key),
-									icon: "✔",
-								};
-								label = meta.label;
-								icon = meta.icon;
+              const valObj =
+                typeof value === "object" && value !== null
+                  ? (value as Record<string, any>)
+                  : null;
 
-								// B. Formato Híbrido { modo: 'm2' | 'cant', valor: 50 }
-								if (valObj) {
-									const modo = valObj.modo || "cant";
-									const val = valObj.valor;
-									if (val !== undefined && val !== "") {
-										valorFormateado = `: ${val} ${modo === "m2" ? "m²" : modo === "cant" && Number(val) === 1 ? "" : ""}`;
-									}
-								}
-								// C. Selects (Ej: Potencia T1/T2/T3)
-								else if (
-									typeof value === "string" &&
-									key === "potenciaElectrica"
-								) {
-									valorFormateado = `: ${value}`;
-								}
-								// D. Antiguos Numéricos
-								else if (
-									typeof value === "number" ||
-									typeof value === "string"
-								) {
-									valorFormateado = `: ${value}`;
-									if (key.toLowerCase().includes("altura")) {
-										valorFormateado += " m";
-									} else if (key === "oficinasM2") {
-										valorFormateado += " m²";
-									}
-								}
-							}
+              if (valObj && valObj.custom) {
+                label = valObj.label;
+                rawEmoji = valObj.icon || "";
+              } else {
+                const metaKey =
+                  key === "oficinasM2"
+                    ? "oficinas"
+                    : key === "bano"
+                      ? "banos"
+                      : key;
+                const meta = ICONOS_CARACTERISTICAS[metaKey] || {
+                  label: formatCamelCase(key),
+                  icon: "",
+                };
+                label = meta.label;
+                rawEmoji = meta.icon;
 
-							return (
-								<div
-									key={key}
-									className="flex items-center gap-2 sm:gap-3 px-2.5 py-2 sm:p-3 bg-slate-50 rounded-xl border border-slate-100/90"
-								>
-									<span className="text-sm sm:text-base shrink-0 sm:w-8 sm:h-8 sm:rounded-lg sm:bg-white sm:shadow-xs sm:flex sm:items-center sm:justify-center sm:border sm:border-slate-100">
-										{icon}
-									</span>
-									<span className="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">
-										{label}
-										{typeof value !== "boolean" && valorFormateado}
-									</span>
-								</div>
-							);
-						})}
-					</div>
-				</div>
-			)}
+                if (valObj) {
+                  const modo = valObj.modo || "cant";
+                  const val = valObj.valor;
+                  if (val !== undefined && val !== "") {
+                    valorFormateado = `: ${val} ${modo === "m2" ? "m²" : ""}`.trimEnd();
+                  }
+                } else if (
+                  typeof value === "string" &&
+                  key === "potenciaElectrica"
+                ) {
+                  valorFormateado = `: ${value}`;
+                } else if (
+                  typeof value === "number" ||
+                  typeof value === "string"
+                ) {
+                  valorFormateado = `: ${value}`;
+                  if (key.toLowerCase().includes("altura")) {
+                    valorFormateado += " m";
+                  } else if (key === "oficinasM2") {
+                    valorFormateado += " m²";
+                  }
+                }
+              }
 
-			{/* DESCRIPCIÓN */}
-			{descripcion && <DescripcionExpandible descripcion={descripcion} />}
-		</div>
-	);
+              return (
+                <div
+                  key={key}
+                  className="flex items-center gap-2 py-1 text-slate-700"
+                >
+                  <FeatureLineIcon featureKey={key} rawEmoji={rawEmoji} />
+                  <span className="text-xs sm:text-[13px] font-medium text-slate-700 leading-snug">
+                    {label}
+                    {typeof value !== "boolean" && valorFormateado && (
+                      <strong className="font-bold text-slate-900">
+                        {valorFormateado}
+                      </strong>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* DESCRIPCIÓN */}
+      {descripcion && <DescripcionExpandible descripcion={descripcion} />}
+    </div>
+  );
 }

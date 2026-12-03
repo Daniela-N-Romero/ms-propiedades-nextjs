@@ -1,12 +1,14 @@
 import React from 'react';
 import { PropertyFullData } from '@/types/server-data';
-import { GaleriaHero, FichaTecnica } from '@/features/propiedades/index';
+import { GaleriaHero } from '@/features/propiedades/components/detalle/galeria-hero';
+import { FichaTecnica } from '@/features/propiedades/components/detalle/ficha-tecnica';
 import ContactoSection from '@/features/propiedades/components/detalle/contacto-section';
 import MapaDetallePropiedad from '@/features/mapa/components/mapa-detalle-propiedad';
 import { VideoSeccion } from '@/features/propiedades/components/detalle/video-section';
 import { PropiedadesSimilares } from '@/features/propiedades/components/detalle/propiedades-similares';
 import { RegistrarPropiedadId } from '@/app/(publico)/propiedades/[slug]/hooks/registrar-id';
 import { RegistrarGTMEvent } from '@/app/(publico)/propiedades/[slug]/hooks/registrar-GTM-event';
+import { QuickWhatsAppIntents } from '../components/detalle/quick-whatsapp-intents';
 
 interface PropiedadDetalleViewProps {
   propiedad: PropertyFullData;
@@ -38,6 +40,7 @@ export function PropiedadDetalleView({ propiedad, similares }: PropiedadDetalleV
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8">
           {/* Columna Principal */}
           <div className="lg:col-span-2 space-y-8">
+
             <FichaTecnica
               precio={propiedad.precio}
               moneda={propiedad.moneda}
@@ -47,6 +50,17 @@ export function PropiedadDetalleView({ propiedad, similares }: PropiedadDetalleV
               descripcion={propiedad.descripcion}
               caracteristicas={propiedad.caracteristicas as any}
               subtipoNombre={propiedad.tipoInmueble?.nombre}
+              afterHighlights={
+                <QuickWhatsAppIntents
+                  variant="mobile-strip"
+                  codigo={propiedad.codigo}
+                  slug={propiedad.slug}
+                  titulo={propiedad.titulo}
+                  precio={propiedad.precio}
+                  moneda={propiedad.moneda}
+                  agente={propiedad.agente}
+                />
+              }
             />
 
             {propiedad.videoUrl && (

@@ -4,10 +4,10 @@ import type { Agente } from "@/prisma/generated/client";
 import ContactoCard from "./propiedad-contacto-form/contacto-card";
 import {
   useWhatsAppButtons,
-  WHATSAPP_INTENTS,
   type WhatsAppIntentKey,
 } from "../../hooks/use-whatsapp-buttons";
 import WhatsAppFloatingButton from "./whatsapp-floating-button";
+import { QuickWhatsAppIntents } from "./quick-whatsapp-intents";
 
 interface ContactoSectionProps {
   codigo: string;
@@ -78,31 +78,16 @@ export default function ContactoSection({
             <span>💬 Consultar por WhatsApp</span>
           </button>
 
-          {/* DISPARADORES RÁPIDOS DE INTENCIÓN */}
-          <div className="space-y-1.5 pt-1">
-            <span className="text-[10px] font-spartan font-bold uppercase tracking-wider text-slate-400 block">
-              Consultas rápidas de un clic:
-            </span>
-            {QUICK_INTENTS.map((intentKey) => {
-              const item = WHATSAPP_INTENTS[intentKey];
-              return (
-                <button
-                  key={intentKey}
-                  type="button"
-                  onClick={(e) => handleWhatsAppClick(e, intentKey)}
-                  className="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-emerald-900 transition-colors flex items-center justify-between group cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <span>{item.icon}</span>
-                    <span>{item.label}</span>
-                  </span>
-                  <span className="text-slate-400 group-hover:text-emerald-600 transition-transform group-hover:translate-x-0.5">
-                    →
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+         {/* DISPARADORES RÁPIDOS DE INTENCIÓN */}
+          <QuickWhatsAppIntents
+            variant="sidebar"
+            codigo={codigo}
+            slug={slug}
+            titulo={titulo}
+            precio={precio}
+            moneda={moneda}
+            agente={agente}
+          />
         </div>
 
         {/* FORMULARIO SIMPLIFICADO */}

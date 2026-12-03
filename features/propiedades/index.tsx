@@ -1,3 +1,2 @@
-export { default as PropertyCard } from './components/property-card'
-export { default as FichaTecnica } from './components/detalle/ficha-tecnica'
-export { default as GaleriaHero } from './components/detalle/galeria-hero'
+export { PropiedadDetalleView } from './views/propiedad-detalle-view';
+export { PropertyCard } from './components/property-card';

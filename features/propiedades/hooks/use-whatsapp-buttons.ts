@@ -31,7 +31,7 @@ export const WHATSAPP_INTENTS: Record<WhatsAppIntentKey, WhatsAppIntentOption> =
   },
   tecnica: {
     key: "tecnica",
-    label: "Zonificación y servicios",
+    label: "Conocer zonificación y servicios",
     icon: "📐",
     buildText: ({ codigo, titulo }) =>
       `Necesito confirmar zonificación y servicios disponibles de la propiedad REF: ${codigo} (${titulo}).`,
