@@ -79,8 +79,6 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           zonaNombre={propiedad.zona.nombre}
           padreZonaNombre={propiedad.zona.padre?.nombre}
           imagenes={propiedad.imagenes as any}
-          pdfUrl={propiedad.pdfUrl}
-          propiedadId={propiedad.id}
           propiedadStatus={propiedad.status}
           videoUrl={propiedad.videoUrl}
         />
@@ -136,7 +134,6 @@ export default async function PropertyDetailPage({ params }: PageProps) {
               titulo={propiedad.titulo}
               precio={propiedad.precio}
               moneda={propiedad.moneda}
-              pdfUrl={propiedad.pdfUrl}
               agente={propiedad.agente}
               slug={propiedad.slug}
               propiedadId={propiedad.id}
