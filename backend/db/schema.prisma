@@ -64,6 +64,7 @@ model Agente {
   apellido     String       @db.VarChar(100)
   telefono     String?      @db.VarChar(50)
   email        String       @unique @db.VarChar(150)
+  fotoUrl      String?      @map("foto_url") @db.VarChar(500)
   passwordHash String       @map("password_hash") @db.VarChar(255)
   rol          UserRoleEnum @default(agente)
   propiedades  Propiedad[]

@@ -50,9 +50,19 @@ export default function ContactoSection({
         {/* AGENTE ASIGNADO + AUTORIDAD */}
         <div className="space-y-3 pb-4 border-b border-slate-100">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-full bg-primary text-white border-2 border-accent shrink-0 flex items-center justify-center font-spartan font-bold text-base">
-              {agente.nombre[0]}
-              {agente.apellido[0]}
+            <div className="w-12 h-12 rounded-full bg-primary text-white border-2 border-accent shrink-0 overflow-hidden flex items-center justify-center font-spartan font-bold text-base relative">
+              {agente.fotoUrl ? (
+                <img
+                  src={agente.fotoUrl}
+                  alt={`${agente.nombre} ${agente.apellido}`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span>
+                  {agente.nombre[0]}
+                  {agente.apellido[0]}
+                </span>
+              )}
             </div>
             <div>
               <h4 className="font-spartan font-bold text-slate-900 text-base leading-tight">
