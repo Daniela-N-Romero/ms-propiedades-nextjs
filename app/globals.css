@@ -1,15 +1,43 @@
 @import "tailwindcss";
 
-
 @theme {
+  /* Paleta base de marca */
   --color-brand-dark: #003153;
   --color-brand-green: #57b31a;
   --color-brand-orange: #ffaa00;
   --color-brand-cyan: #5fb0b7;
   --color-brand-gray: #d5d9d9;
   --color-brand-slate-bg: #c2d2e1;
+
+  /* Tokens Semánticos (Cambiá estos valores para rediseñar toda la web) */
+  --color-primary: var(--color-brand-dark);
+  --color-accent: var(--color-brand-orange);
+  --color-highlight: var(--color-brand-cyan);
+  --color-success: var(--color-brand-green);
+  --color-whatsapp: #25D366;
+  --color-whatsapp-hover: #1ebe5d;
+
+  /* Tipografías */
   --font-sans: var(--font-montserrat), sans-serif;
   --font-spartan: var(--font-spartan), sans-serif;
+}
+
+@layer components {
+  .ms-card {
+    @apply bg-white rounded-2xl border border-slate-200/90 shadow-sm;
+  }
+
+  .ms-input {
+    @apply w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:bg-white transition-all;
+  }
+
+  .ms-btn-primary {
+    @apply bg-primary hover:bg-primary/90 text-white font-spartan font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:opacity-50;
+  }
+
+  .ms-btn-whatsapp {
+    @apply bg-whatsapp hover:bg-whatsapp-hover text-white font-spartan font-bold uppercase tracking-wider rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98];
+  }
 }
 
 .leaflet-container {
@@ -21,7 +49,6 @@
   filter: saturate(1.2) contrast(1.05);
 }
 
-/* Limpieza total del contenedor de Leaflet para DivIcons */
 .leaflet-div-icon.custom-pill-marker {
   background: transparent !important;
   border: none !important;
@@ -32,3 +59,17 @@
   align-items: center !important;
   justify-content: center !important;
 }
+
+@keyframes subtle-pulse-ring {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(37, 211, 102, 0);
+  }
+}
+
+.animate-whatsapp-cta {
+  animation: subtle-pulse-ring 2.4s infinite ease-in-out;
+}
+

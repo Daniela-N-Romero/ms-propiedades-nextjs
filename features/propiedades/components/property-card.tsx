@@ -10,6 +10,7 @@ interface PropertyCardProps {
   propiedad: PropertyFullData;
 }
 
+
 export default function PropertyCard({ propiedad }: PropertyCardProps) {
 
   const portadaUrl = propiedad.imagenes?.[0]?.url || '/images/placeholder.png';

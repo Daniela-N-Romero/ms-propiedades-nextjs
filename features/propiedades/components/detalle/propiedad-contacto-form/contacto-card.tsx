@@ -1,5 +1,5 @@
 'use client';
-import { useContactoCard } from '../../../hooks/use-contacto-card'
+import { useContactoCard } from '../../../hooks/use-contacto-card';
 import ContactoCardView from "./contacto-card-view";
 
 interface ContactoCardProps {

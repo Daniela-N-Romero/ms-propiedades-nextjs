@@ -10,8 +10,12 @@ export default defineConfig({
   },
   plugins: [react()],
   test: {
-    environment: 'node', // Entorno Node.js: ideal para Server Actions y Prisma
+    environment: 'jsdom', // Soporta componentes React (.tsx) y lógica pura/Prisma (.ts)
     globals: true,
+    include: [
+      'features/**/__tests__/**/*.{test,spec}.{ts,tsx}',
+      'tests/**/*.{test,spec}.{ts,tsx}',
+    ],
     // Excluimos las carpetas de Playwright para que Vitest no intente correrlas
     exclude: ['**/node_modules/**', '**/test/**', '**/tests/e2e/**'],
   },

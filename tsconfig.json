@@ -34,7 +34,7 @@
     "**/*.mts",
     "**/*.ts",
     "**/*.tsx"
-  ],
+, "features/propiedades/hooks/use-contacto-card.tx"  ],
   "exclude": [
     "node_modules"
   ]

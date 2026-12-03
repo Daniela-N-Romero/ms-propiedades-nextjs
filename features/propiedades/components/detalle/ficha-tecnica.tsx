@@ -1,6 +1,6 @@
 import { formatPrecio } from "@/lib/utils-formatting";
-import { styles } from "./ficha-tecnica.styles";
 import { ICONOS_CARACTERISTICAS } from "@/types/caracteristicas";
+import { DescripcionExpandible } from "./descripcion-expandible";
 
 interface FichaTecnicaProps {
 	precio: number;
@@ -12,6 +12,32 @@ interface FichaTecnicaProps {
 	caracteristicas?: Record<string, any> | null;
 	subtipoNombre?: string;
 }
+
+export const styles = {
+	// Highlights Bar )
+	highlightsContainer:
+		"bg-white rounded-2xl p-6 shadow-sm border border-slate-100 my-6 grid grid-cols-2 md:grid-cols-4 gap-3 divide-y md:divide-y-0 md:divide-x divide-slate-100",
+	highlightItem:
+		"md:pt-0 md:pl-6 first:pt-0 first:pl-0 flex flex-col justify-start md:justify-center",
+	highlightLabel:
+		"text-xs font-spartan font-bold text-slate-400 uppercase tracking-wider mb-1",
+	highlightValue: "text-xl md:text-2xl font-extrabold text-slate-900",
+	highlightPrice: "text-xl md:text-2xl font-extrabold text-brand-green",
+
+	// Bloque Principal de Ficha Técnica
+	sectionTitle:
+		"text-lg font-spartan font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2",
+	descriptionText:
+		"text-slate-600 leading-relaxed text-sm md:text-base whitespace-pre-line space-y-4",
+
+	// Grid de Características con Íconos
+	featuresGrid: "grid grid-cols-2 sm:grid-cols-3 gap-3 my-6",
+	featureCard:
+		"flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100/80 hover:bg-slate-100/50 transition-colors",
+	featureIcon:
+		"w-8 h-8 rounded-lg bg-white shadow-sm flex items-center justify-center text-base flex-shrink-0 border border-slate-100",
+	featureLabel: "text-xs font-semibold text-slate-700",
+};
 
 export default function FichaTecnica({
 	precio,
@@ -92,8 +118,10 @@ export default function FichaTecnica({
 			{/* DICCIONARIO DE CARACTERÍSTICAS */}
 			{caracteristicasValidas.length > 0 && (
 				<div>
-					<h3 className={styles.sectionTitle}>Equipamiento y Servicios</h3>
-					<div className={styles.featuresGrid}>
+					<h3 className="text-base sm:text-lg font-spartan font-bold text-slate-900 uppercase tracking-wider mb-3 border-b border-slate-100 pb-2">
+						Equipamiento y Servicios
+					</h3>
+					<div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 my-4">
 						{caracteristicasValidas.map(([key, value]) => {
 							let label = "";
 							let icon = "✔";
@@ -152,9 +180,14 @@ export default function FichaTecnica({
 							}
 
 							return (
-								<div key={key} className={styles.featureCard}>
-									<span className={styles.featureIcon}>{icon}</span>
-									<span className={styles.featureLabel}>
+								<div
+									key={key}
+									className="flex items-center gap-2 sm:gap-3 px-2.5 py-2 sm:p-3 bg-slate-50 rounded-xl border border-slate-100/90"
+								>
+									<span className="text-sm sm:text-base shrink-0 sm:w-8 sm:h-8 sm:rounded-lg sm:bg-white sm:shadow-xs sm:flex sm:items-center sm:justify-center sm:border sm:border-slate-100">
+										{icon}
+									</span>
+									<span className="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">
 										{label}
 										{typeof value !== "boolean" && valorFormateado}
 									</span>
@@ -166,15 +199,7 @@ export default function FichaTecnica({
 			)}
 
 			{/* DESCRIPCIÓN */}
-			{descripcion && (
-				<div className="mb-6">
-					<h3 className={styles.sectionTitle}>Descripción General</h3>
-					<div className={styles.descriptionText}>{descripcion}</div>
-					<p className="mt-3 text-slate-500 font-bold">
-						MS PROPIEDADES INDUSTRIALES - Matías Settecerze Col. 1219
-					</p>
-				</div>
-			)}
+			{descripcion && <DescripcionExpandible descripcion={descripcion} />}
 		</div>
 	);
 }
