@@ -6,8 +6,8 @@ import ContactoSection from '@/features/propiedades/components/detalle/contacto-
 import MapaDetallePropiedad from '@/features/mapa/components/mapa-detalle-propiedad';
 import { VideoSeccion } from '@/features/propiedades/components/detalle/video-section';
 import { PropiedadesSimilares } from '@/features/propiedades/components/detalle/propiedades-similares';
-import { RegistrarPropiedadId } from '@/app/(publico)/propiedades/[slug]/hooks/registrar-id';
-import { RegistrarGTMEvent } from '@/app/(publico)/propiedades/[slug]/hooks/registrar-GTM-event';
+import { RegistrarPropiedadId } from '@/features/propiedades/components/detalle/registrar-id';
+import { RegistrarGTMEvent } from '@/features/propiedades/components/detalle/registrar-GTM-event';
 import { QuickWhatsAppIntents } from '../components/detalle/quick-whatsapp-intents';
 
 interface PropiedadDetalleViewProps {

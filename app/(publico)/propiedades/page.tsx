@@ -1,4 +1,4 @@
-import { renderPageByPropertyType } from '.';
+import { renderPageByPropertyType } from '../../../features/filtrado/services/filter-page.service';
 import ResultsView from '@/features/filtrado/components/results-view';
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
