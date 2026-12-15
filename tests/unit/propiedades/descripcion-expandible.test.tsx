@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { DescripcionExpandible } from "../components/detalle/descripcion-expandible";
+import { DescripcionExpandible } from "../../../features/propiedades/components/detalle/descripcion-expandible";
 
 describe("DescripcionExpandible", () => {
   it("no muestra el botón 'Leer descripción completa' si el texto es corto", () => {

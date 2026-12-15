@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildWhatsAppLink } from "../hooks/use-whatsapp-buttons";
+import { buildWhatsAppLink } from "../../../features/propiedades/hooks/use-whatsapp-buttons";
 
 describe("buildWhatsAppLink", () => {
   const baseParams = {

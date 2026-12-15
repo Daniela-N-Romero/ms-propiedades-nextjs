@@ -12,16 +12,16 @@ interface ColegaModalProps {
 
 export function ColegaModal({ isOpen, onClose, onCreated }: ColegaModalProps) {
   const {
-    mounted,
     formData,
     isSubmitting,
     error,
     handleChange,
     handleSubmit,
-  } = useColegaModal(isOpen, onClose, onCreated);
+  } = useColegaModal(onClose, onCreated);
 
-  if (!isOpen || !mounted) return null;
-  const modalContent = (
+if (!isOpen || typeof document === 'undefined') return null;
+
+const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
         {/* CABECERA */}

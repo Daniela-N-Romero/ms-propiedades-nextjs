@@ -14,15 +14,14 @@ interface ZonaModalProps {
 
 export function ZonaModal({ isOpen, onClose, tipo, padreId, onCreated }: ZonaModalProps) {
   const {
-    mounted,
     nombre,
     setNombre,
     isSubmitting,
     error,
     handleSubmit,
-  } = useZonaModal(isOpen, padreId, onClose, onCreated);
+  } = useZonaModal(padreId, onClose, onCreated);
 
-  if (!isOpen || !mounted) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const tituloTipo =
     tipo === 'region' ? 'Región Principal' : tipo === 'partido' ? 'Partido / Comuna' : 'Localidad';

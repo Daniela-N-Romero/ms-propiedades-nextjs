@@ -12,15 +12,14 @@ interface PropietarioModalProps {
 
 export function PropietarioModal({ isOpen, onClose, onCreated }: PropietarioModalProps) {
   const {
-    mounted,
     formData,
     isSubmitting,
     error,
     handleChange,
     handleSubmit,
-  } = usePropietarioModal(isOpen, onClose, onCreated);
+  } = usePropietarioModal(onClose, onCreated);
 
-  if (!isOpen || !mounted) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">

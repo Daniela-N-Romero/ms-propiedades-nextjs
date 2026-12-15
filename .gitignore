@@ -66,3 +66,5 @@ backup_supabase.sql
 *.db-journal
 dev.db
 .env
+
+improvements.md

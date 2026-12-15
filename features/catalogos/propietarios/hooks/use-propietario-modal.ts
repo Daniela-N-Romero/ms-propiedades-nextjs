@@ -1,33 +1,26 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { saveColegaAction, ColegaFormValues } from '@/actions/colegas-actions';
-import type { ColegaModel } from '@/prisma/generated/models/Colega';
+import { savePropietarioAction, PropietarioFormInput } from '@/actions/propietarios-actions';
+import type { PropietarioModel } from '@/prisma/generated/models/Propietario';
 
-const INITIAL_FORM: ColegaFormValues = {
+const INITIAL_FORM: PropietarioFormInput = {
   nombre: '',
   apellido: '',
-  inmobiliaria: '',
   telefono: '',
   email: '',
   notasPrivadas: '',
 };
 
-export function useColegaModal(
-  isOpen: boolean,
+export function usePropietarioModal(
   onClose: () => void,
-  onCreated: (colega: ColegaModel) => void
+  onCreated: (propietario: PropietarioModel) => void
 ) {
-  const [mounted, setMounted] = useState(false);
-  const [formData, setFormData] = useState<ColegaFormValues>(INITIAL_FORM);
+  const [formData, setFormData] = useState<PropietarioFormInput>(INITIAL_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const handleChange = (field: keyof ColegaFormValues, value: string) => {
+  const handleChange = (field: keyof PropietarioFormInput, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -37,12 +30,12 @@ export function useColegaModal(
     setError(null);
     setIsSubmitting(true);
 
-    const result = await saveColegaAction(formData);
+    const result = await savePropietarioAction(formData);
 
     setIsSubmitting(false);
 
-    if (result.success && result.colega) {
-      onCreated(result.colega as unknown as ColegaModel);
+    if (result.success && result.propietario) {
+      onCreated(result.propietario as unknown as PropietarioModel);
       setFormData(INITIAL_FORM);
       onClose();
     } else {
@@ -51,7 +44,6 @@ export function useColegaModal(
   };
 
   return {
-    mounted,
     formData,
     isSubmitting,
     error,
