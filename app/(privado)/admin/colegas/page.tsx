@@ -7,7 +7,7 @@ import {
   unassignColegaAction,
   assignColegaAction,
   deleteColegaAction,
-} from './actions';
+} from '@/actions/colegas-actions';
 
 interface PropiedadMini {
   id: number;
@@ -43,9 +43,9 @@ export default function ColegasManagerPage() {
   const [linkModalColegaId, setLinkModalColegaId] = useState<number | null>(null);
   const [selectedPropertyToLink, setSelectedPropertyToLink] = useState<string>('');
 
+  //TODO reemplazar esta funcion y el useEffect por el use-fetch-data.ts 
   const cargarDatos = async () => {
-    setLoading(true);
-    try {
+   try {
       const res = await fetch('/api/colegas', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
@@ -60,7 +60,21 @@ export default function ColegasManagerPage() {
   };
 
   useEffect(() => {
-    cargarDatos();
+    let isMounted = true; //evitar un warning en consola si el usuario cambia de ruta antes de que termine el fetch
+    fetch('/api/colegas', { cache: 'no-store' }) 
+    .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!isMounted || !data) return;
+        setColegas(data.colegas || []); 
+        setPropiedadesLibres(data.propiedadesLibres || []);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const colegasFiltrados = useMemo(() => {

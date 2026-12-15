@@ -3,13 +3,9 @@
 import { prisma } from '@/backend/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { Propietario } from '@/prisma/generated/client'
-
-interface PropietarioIdOpcional extends Omit<Propietario, 'id'> {
-  id?: Propietario['id']
-}
 
 const propietarioSchema = z.object({
+  id: z.number().optional(),
   nombre: z.string().min(1, 'El nombre es obligatorio'),
   apellido: z.string().optional().or(z.literal('')).nullable(),
   telefono: z.string().optional().or(z.literal('')).nullable(),
@@ -22,6 +18,7 @@ export type PropietarioFormInput = z.infer<typeof propietarioSchema>;
 export async function savePropietarioAction(data: PropietarioFormInput, id?: number) {
   try {
     const validated = propietarioSchema.parse(data);
+    const targetId = id ?? validated.id;
 
     // Sanitización limpia: si viene "" o espacios, se convierte en null
     const payload = {
@@ -32,20 +29,10 @@ export async function savePropietarioAction(data: PropietarioFormInput, id?: num
       notasPrivadas: validated.notasPrivadas?.trim() || null,
     };
 
-    let propietario: PropietarioIdOpcional;
+    const propietario = targetId
+      ? await prisma.propietario.update({ where: { id: targetId }, data: payload })
+      : await prisma.propietario.create({ data: payload });
 
-    if (id) {
-      propietario = await prisma.propietario.update({
-        where: { id },
-        data: payload,
-      });
-    } else {
-      propietario = await prisma.propietario.create({
-        data: payload,
-      });
-    }
-
-    // Revalidación global de las rutas de admin
     revalidatePath('/admin', 'layout');
 
     return { success: true, propietario };
@@ -55,6 +42,38 @@ export async function savePropietarioAction(data: PropietarioFormInput, id?: num
       success: false,
       error: error?.errors?.[0]?.message || 'No se pudo guardar el propietario.',
     };
+  }
+}
+
+export async function unassignPropietarioAction(propertyId: number) {
+  try {
+    await prisma.propiedad.update({
+      where: { id: propertyId },
+      data: { propietarioId: null },
+    });
+    revalidatePath('/admin', 'layout');
+    return { success: true };
+  } catch (error) {
+    console.error('Error desvinculando propietario:', error);
+    return { success: false, error: 'Error al desvincular la propiedad.' };
+  }
+}
+
+export async function assignPropietarioAction(propertyId: number, propietarioId: number) {
+  try {
+    await prisma.propiedad.update({
+      where: { id: propertyId },
+      data: {
+        propietarioId,
+        colegaId: null,
+        origen: 'own',
+      },
+    });
+    revalidatePath('/admin', 'layout');
+    return { success: true };
+  } catch (error) {
+    console.error('Error vinculando propietario:', error);
+    return { success: false, error: 'Error al vincular la propiedad.' };
   }
 }
 

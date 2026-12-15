@@ -7,7 +7,7 @@ import {
     unassignPropietarioAction,
     assignPropietarioAction,
     deletePropietarioAction,
-} from './actions';
+} from '@/actions/propietarios-actions';
 
 interface PropiedadMini {
     id: number;
@@ -44,8 +44,9 @@ export default function PropietariosManagerPage() {
     const [linkModalOwnerId, setLinkModalOwnerId] = useState<number | null>(null);
     const [selectedPropertyToLink, setSelectedPropertyToLink] = useState<string>('');
 
+
+    //TODO reemplazar esta funcion y el useEffect por el use-fetch-data.ts 
     const cargarDatos = async () => {
-        setLoading(true);
         try {
             const res = await fetch('/api/propietarios', { cache: 'no-store' });
             if (res.ok) {
@@ -60,9 +61,24 @@ export default function PropietariosManagerPage() {
         }
     };
 
-    useEffect(() => {
-        cargarDatos();
-    }, []);
+    
+  useEffect(() => {
+    let isMounted = true; //evitar un warning en consola si el usuario cambia de ruta antes de que termine el fetch
+    fetch('/api/propietarios', { cache: 'no-store' }) 
+    .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!isMounted || !data) return;
+        setPropietarios(data.colegas || []); 
+        setPropiedadesLibres(data.propiedadesLibres || []);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
     // Filtrado dinámico de propietarios
     const propietariosFiltrados = useMemo(() => {

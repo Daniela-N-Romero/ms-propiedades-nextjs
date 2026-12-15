@@ -3,13 +3,9 @@
 import { prisma } from '@/backend/db';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { Colega } from '@/prisma/generated/client'
-
-interface ColegaIdOpcional extends Omit<Colega, 'id'> {
-  id?: Colega['id']
-}
 
 const colegaSchema = z.object({
+  id: z.number().optional(),
   nombre: z.string().optional().or(z.literal('')).nullable(),
   apellido: z.string().optional().or(z.literal('')).nullable(),
   inmobiliaria: z.string().min(1, 'El nombre de la inmobiliaria es obligatorio'),
@@ -18,13 +14,14 @@ const colegaSchema = z.object({
   notasPrivadas: z.string().optional().or(z.literal('')).nullable(),
 });
 
+
 export type ColegaFormValues = z.infer<typeof colegaSchema>;
 
 export async function saveColegaAction(data: ColegaFormValues, id?: number) {
   try {
     const validated = colegaSchema.parse(data);
+    const targetId = id ?? validated.id;
 
-    // Sanitización limpia: convertimos los vacíos "" en null explícito
     const payload = {
       nombre: validated.nombre?.trim() || null,
       apellido: validated.apellido?.trim() || null,
@@ -34,20 +31,10 @@ export async function saveColegaAction(data: ColegaFormValues, id?: number) {
       notasPrivadas: validated.notasPrivadas?.trim() || null,
     };
 
-    let colega: ColegaIdOpcional;
+    const colega = targetId
+      ? await prisma.colega.update({ where: { id: targetId }, data: payload })
+      : await prisma.colega.create({ data: payload });
 
-    if (id) {
-      colega = await prisma.colega.update({
-        where: { id },
-        data: payload,
-      });
-    } else {
-      colega = await prisma.colega.create({
-        data: payload,
-      });
-    }
-
-    // Revalida todo el layout de admin para reflejar el cambio en cualquier pantalla
     revalidatePath('/admin', 'layout');
 
     return { success: true, colega };
@@ -60,13 +47,48 @@ export async function saveColegaAction(data: ColegaFormValues, id?: number) {
   }
 }
 
+export async function unassignColegaAction(propertyId: number) {
+  try {
+    await prisma.propiedad.update({
+      where: { id: propertyId },
+      data: { colegaId: null },
+    });
+    revalidatePath('/admin', 'layout');
+    return { success: true };
+  } catch (error) {
+    console.error('Error desvinculando colega:', error);
+    return { success: false, error: 'Error al desvincular la propiedad.' };
+  }
+}
+
+export async function assignColegaAction(propertyId: number, colegaId: number) {
+  try {
+    await prisma.propiedad.update({
+      where: { id: propertyId },
+      data: {
+        colegaId,
+        propietarioId: null,
+        origen: 'fromColleague',
+      },
+    });
+    revalidatePath('/admin', 'layout');
+    return { success: true };
+  } catch (error) {
+    console.error('Error vinculando colega:', error);
+    return { success: false, error: 'Error al vincular la propiedad.' };
+  }
+}
+
 export async function deleteColegaAction(id: number) {
   try {
     await prisma.colega.delete({ where: { id } });
-    revalidatePath('/admin/colegas');
+    revalidatePath('/admin', 'layout');
     return { success: true };
   } catch (error) {
     console.error('Error al eliminar colega:', error);
-    return { success: false, error: 'No se pudo eliminar el colega. Verifique que no tenga propiedades asociadas.' };
+    return {
+      success: false,
+      error: 'No se pudo eliminar el colega. Verifique que no tenga propiedades asociadas.',
+    };
   }
 }
