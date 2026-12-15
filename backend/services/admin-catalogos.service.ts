@@ -11,3 +11,7 @@ export async function getPropietarios() {
 export async function getColegas() {
   return prisma.colega.findMany({ orderBy: { inmobiliaria: 'asc' } });
 }
+
+export async function getParques() {
+  return prisma.parqueIndustrial.findMany({ orderBy: { nombre: 'asc' } });
+}

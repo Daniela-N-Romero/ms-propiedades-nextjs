@@ -4,7 +4,7 @@ import { PropertyFullData, ZonaServer } from '@/types/server-data';
 import { sanearParaServer, sanearPropiedad } from '@/lib/sanitizers';
 import { TipoOperacionEnum, MonedaEnum, TipoInmueble } from '@prisma-client'
 import { sanearPropiedadCompleta, sanearZona } from '@/lib/sanitizers';
-import { getAgentes, getColegas, getPropietarios } from './admin-catalogos.service';
+import { getAgentes, getColegas, getParques, getPropietarios } from './admin-catalogos.service';
 import { getLocalidadesPorPadre, getZonasPadre } from './zone.service';
 import { getMercadosPadre, getSubtiposPorMercado } from './tipo-inmueble.service';
 import { cache } from 'react';
@@ -453,7 +453,8 @@ export async function getFormData(propertyId?: number) {
     zonasPadre,
     agentes,
     propietarios,
-    colegas
+    colegas,
+    parques
   ] = await Promise.all([
     propertyId ? getPropiedadById(propertyId) : null,
     getMercadosPadre(),
@@ -461,6 +462,7 @@ export async function getFormData(propertyId?: number) {
     getAgentes(),
     getPropietarios(),
     getColegas(),
+    getParques()
   ]);
 
   // Cargar dependencias secundarias (si estamos editando)
@@ -487,6 +489,7 @@ export async function getFormData(propertyId?: number) {
     agentes,
     propietarios,
     colegas,
+    parques
   };
 }
 
