@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { saveColegaAction, ColegaFormValues } from '@/actions/colegas-actions';
-import type { ColegaModel } from '@/prisma/generated/models/Colega';
+import { saveColegaAction, type ColegaFormValues } from '@/actions/colegas-actions';
+import type { Colega } from '@prisma-client';
 
-const INITIAL_FORM: ColegaFormValues = {
+const EMPTY_COLEGA: ColegaFormValues = {
   nombre: '',
   apellido: '',
   inmobiliaria: '',
@@ -14,12 +14,26 @@ const INITIAL_FORM: ColegaFormValues = {
 };
 
 export function useColegaModal(
+  initialData: Colega | null | undefined,
   onClose: () => void,
-  onCreated: (colega: ColegaModel) => void
+  onSaved: (colega: Colega) => void
 ) {
-  const [formData, setFormData] = useState<ColegaFormValues>(INITIAL_FORM);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState<ColegaFormValues>(() =>
+    initialData
+      ? {
+          nombre: initialData.nombre ?? '',
+          apellido: initialData.apellido ?? '',
+          inmobiliaria: initialData.inmobiliaria ?? '',
+          telefono: initialData.telefono ?? '',
+          email: initialData.email ?? '',
+          notasPrivadas: initialData.notasPrivadas ?? '',
+        }
+      : EMPTY_COLEGA
+  );
 
   const handleChange = (field: keyof ColegaFormValues, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -31,24 +45,16 @@ export function useColegaModal(
     setError(null);
     setIsSubmitting(true);
 
-    const result = await saveColegaAction(formData);
-
+    const res = await saveColegaAction(formData, initialData?.id);
     setIsSubmitting(false);
 
-    if (result.success && result.colega) {
-      onCreated(result.colega as unknown as ColegaModel);
-      setFormData(INITIAL_FORM);
+    if (res.success && res.colega) {
+      onSaved(res.colega as Colega);
       onClose();
     } else {
-      setError(result.error || 'Ocurrió un error inesperado.');
+      setError(res.error || 'Error al guardar el colega.');
     }
   };
 
-  return {
-    formData,
-    isSubmitting,
-    error,
-    handleChange,
-    handleSubmit,
-  };
+  return { formData, isSubmitting, error, handleChange, handleSubmit };
 }

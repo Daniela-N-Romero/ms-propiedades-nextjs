@@ -1,10 +1,11 @@
+// features/catalogos/propietarios/hooks/use-propietario-modal.ts
 'use client';
 
 import { useState, useEffect } from 'react';
-import { savePropietarioAction, PropietarioFormInput } from '@/actions/propietarios-actions';
-import type { PropietarioModel } from '@/prisma/generated/models/Propietario';
+import { savePropietarioAction, type PropietarioFormInput } from '@/actions/propietarios-actions';
+import type { Propietario } from '@prisma-client';
 
-const INITIAL_FORM: PropietarioFormInput = {
+const EMPTY_PROPIETARIO: PropietarioFormInput = {
   nombre: '',
   apellido: '',
   telefono: '',
@@ -13,12 +14,24 @@ const INITIAL_FORM: PropietarioFormInput = {
 };
 
 export function usePropietarioModal(
+  initialData: Propietario | null | undefined,
   onClose: () => void,
-  onCreated: (propietario: PropietarioModel) => void
+  onSaved: (propietario: Propietario) => void
 ) {
-  const [formData, setFormData] = useState<PropietarioFormInput>(INITIAL_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState<PropietarioFormInput>(() =>
+    initialData
+      ? {
+          nombre: initialData.nombre ?? '',
+          apellido: initialData.apellido ?? '',
+          telefono: initialData.telefono ?? '',
+          email: initialData.email ?? '',
+          notasPrivadas: initialData.notasPrivadas ?? '',
+        }
+      : EMPTY_PROPIETARIO
+  );
 
   const handleChange = (field: keyof PropietarioFormInput, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -30,24 +43,16 @@ export function usePropietarioModal(
     setError(null);
     setIsSubmitting(true);
 
-    const result = await savePropietarioAction(formData);
-
+    const res = await savePropietarioAction(formData, initialData?.id);
     setIsSubmitting(false);
 
-    if (result.success && result.propietario) {
-      onCreated(result.propietario as unknown as PropietarioModel);
-      setFormData(INITIAL_FORM);
+    if (res.success && res.propietario) {
+      onSaved(res.propietario as Propietario);
       onClose();
     } else {
-      setError(result.error || 'Ocurrió un error inesperado.');
+      setError(res.error || 'Error al guardar el propietario.');
     }
   };
 
-  return {
-    formData,
-    isSubmitting,
-    error,
-    handleChange,
-    handleSubmit,
-  };
+  return { formData, isSubmitting, error, handleChange, handleSubmit };
 }

@@ -1,4 +1,4 @@
-import type { Zona, Propiedad, TipoInmueble, Agente, Propietario, Colega, Imagen, EstadoPropiedadEnum } from '@prisma-client';
+import type { Zona, Propiedad, TipoInmueble, Agente, Propietario, Colega, Imagen, EstadoPropiedadEnum, ParqueIndustrial } from '@prisma-client';
 
 // 1. ZONA SANEADA
 export type ZonaServer = Omit<Zona, 'latitud' | 'longitud'> & {
@@ -38,3 +38,8 @@ export type PropietarioFullData = Propietario & {
 }
 
 
+export type ParqueIndustrialServer = Omit<ParqueIndustrial, 'latitud' | 'longitud'> & {
+  latitud: number | null;
+  longitud: number | null;
+  zona?: ZonaServer | null;
+};

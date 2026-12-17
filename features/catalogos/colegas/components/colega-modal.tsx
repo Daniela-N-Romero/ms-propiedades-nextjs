@@ -2,31 +2,46 @@
 
 import { createPortal } from 'react-dom';
 import { useColegaModal } from '../hooks/use-colega-modal';
-import type { ColegaModel } from '@/prisma/generated/models/Colega';
+import type { Colega } from '@prisma-client';
 
 interface ColegaModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreated: (nuevoColega: ColegaModel) => void;
+  initialData?: Colega | null;
+  onSaved: (colega: Colega) => void;
 }
 
-export function ColegaModal({ isOpen, onClose, onCreated }: ColegaModalProps) {
-  const {
-    formData,
-    isSubmitting,
-    error,
-    handleChange,
-    handleSubmit,
-  } = useColegaModal(onClose, onCreated);
+export function ColegaModal({ isOpen, onClose, initialData, onSaved }: ColegaModalProps) {
+  if (!isOpen || typeof document === 'undefined') return null;
 
-if (!isOpen || typeof document === 'undefined') return null;
+  return (
+    <ColegaModalContent
+      key={initialData?.id ?? 'new'}
+      onClose={onClose}
+      initialData={initialData}
+      onSaved={onSaved}
+    />
+  );
+}
 
-const modalContent = (
+
+function ColegaModalContent({ onClose, initialData, onSaved }: Omit<ColegaModalProps, 'isOpen'>) {
+  const { formData, isSubmitting, error, handleChange, handleSubmit } = useColegaModal(
+    initialData,
+    onClose,
+    onSaved
+  );
+
+
+  const isEditing = Boolean(initialData?.id);
+
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
-        {/* CABECERA */}
         <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-          <h3 className="font-bold text-slate-800 text-base">🤝 Nuevo Colega / Inmobiliaria</h3>
+          <h3 className="font-bold text-slate-800 text-base">
+            {isEditing ? '✏️ Editar Colega / Inmobiliaria' : '🤝 Nuevo Colega / Inmobiliaria'}
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -36,19 +51,31 @@ const modalContent = (
           </button>
         </div>
 
-        {/* ALERTA DE ERROR */}
         {error && (
           <div className="p-3 bg-red-50 text-red-700 text-xs font-semibold rounded-xl">
             {error}
           </div>
         )}
 
-        {/* FORMULARIO */}
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          <div>
+            <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
+              Inmobiliaria / Firma <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={formData.inmobiliaria || ''}
+              onChange={(e) => handleChange('inmobiliaria', e.target.value)}
+              placeholder="Ej: Gómez Propiedades"
+              className="w-full p-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-orange"
+            />
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-                Nombre
+                Nombre Contacto
               </label>
               <input
                 type="text"
@@ -71,20 +98,6 @@ const modalContent = (
                 className="w-full p-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-orange"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
-              Inmobiliaria / Firma <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.inmobiliaria || ''}
-              onChange={(e) => handleChange('inmobiliaria', e.target.value)}
-              placeholder="Ej: Gómez Propiedades"
-              className="w-full p-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-orange"
-            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -139,13 +152,12 @@ const modalContent = (
               disabled={isSubmitting}
               className="px-4 py-2 text-xs font-bold bg-brand-orange text-white rounded-xl hover:bg-orange-600 transition shadow-sm disabled:opacity-50 cursor-pointer"
             >
-              {isSubmitting ? 'Guardando...' : 'Guardar y Seleccionar'}
+              {isSubmitting ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Guardar y Seleccionar'}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
-
-  return createPortal(modalContent, document.body);
 }

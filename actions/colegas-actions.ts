@@ -9,7 +9,18 @@ const colegaSchema = z.object({
   nombre: z.string().optional().or(z.literal('')).nullable(),
   apellido: z.string().optional().or(z.literal('')).nullable(),
   inmobiliaria: z.string().min(1, 'El nombre de la inmobiliaria es obligatorio'),
-  telefono: z.string().optional().or(z.literal('')).nullable(),
+  telefono: z
+  .string()
+  .optional()
+  .or(z.literal(''))
+  .nullable()
+  .refine(
+    (val) => {
+      if (!val || val.trim() === '') return true; // es opcional
+      return /^\d{10,}$/.test(val.trim());
+    },
+    { message: 'El teléfono debe contener solo números y al menos 10 dígitos.' }
+  ),
   email: z.string().email('Email inválido').optional().or(z.literal('')).nullable(),
   notasPrivadas: z.string().optional().or(z.literal('')).nullable(),
 });

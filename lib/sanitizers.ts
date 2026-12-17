@@ -1,6 +1,3 @@
-import type { Zona, Propiedad } from '@prisma-client';
-import type { ZonaServer, PropiedadServer } from '@/types/server-data';
-import { PropuestaComercialEntity, PropuestaItemEntity, PropuestaPayload } from '@/features/propuestas/types/propuesta.types';
 
 /**
  * Convierte campos de tipo Decimal (Prisma) a Number (JS) de forma segura.
@@ -30,6 +27,20 @@ export function sanearZona(zona: any) {
     latitud: zona.latitud ? Number(zona.latitud) : null,
     longitud: zona.longitud ? Number(zona.longitud) : null,
     padre: zona.padre ? sanearZona(zona.padre) : null,
+  };
+}
+
+/**
+ * Sanear Parque Industrial (convierte Decimal de Prisma a Number y sanea su zona)
+ */
+export function sanearParqueIndustrial(parque: any) {
+  if (!parque) return null;
+
+  return {
+    ...parque,
+    latitud: parque.latitud !== null && parque.latitud !== undefined ? Number(parque.latitud) : null,
+    longitud: parque.longitud !== null && parque.longitud !== undefined ? Number(parque.longitud) : null,
+    zona: parque.zona ? sanearZona(parque.zona) : null,
   };
 }
 

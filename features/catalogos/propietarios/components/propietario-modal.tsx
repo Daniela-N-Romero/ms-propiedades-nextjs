@@ -1,31 +1,50 @@
+// features/catalogos/propietarios/components/propietario-modal.tsx
 'use client';
 
 import { createPortal } from 'react-dom';
 import { usePropietarioModal } from '../hooks/use-propietario-modal';
-import type { PropietarioModel } from '@/prisma/generated/models/Propietario';
+import type { Propietario } from '@prisma-client';
 
 interface PropietarioModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreated: (nuevoPropietario: PropietarioModel) => void;
+  initialData?: Propietario | null;
+  onSaved: (propietario: Propietario) => void;
 }
 
-export function PropietarioModal({ isOpen, onClose, onCreated }: PropietarioModalProps) {
-  const {
-    formData,
-    isSubmitting,
-    error,
-    handleChange,
-    handleSubmit,
-  } = usePropietarioModal(onClose, onCreated);
-
+export function PropietarioModal({ isOpen, onClose, initialData, onSaved }: PropietarioModalProps) {
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const modalContent = (
+  return (
+    <PropietarioModalContent
+      key={initialData?.id ?? 'new'}
+      onClose={onClose}
+      initialData={initialData}
+      onSaved={onSaved}
+    />
+  );
+}
+
+function PropietarioModalContent({
+  onClose,
+  initialData,
+  onSaved,
+}: Omit<PropietarioModalProps, 'isOpen'>) {
+  const { formData, isSubmitting, error, handleChange, handleSubmit } = usePropietarioModal(
+    initialData,
+    onClose,
+    onSaved
+  );
+
+  const isEditing = Boolean(initialData?.id);
+
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
         <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-          <h3 className="font-bold text-slate-800 text-base">👤 Nuevo Propietario Rápido</h3>
+          <h3 className="font-bold text-slate-800 text-base">
+            {isEditing ? '✏️ Editar Propietario' : '👤 Nuevo Propietario Rápido'}
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -41,7 +60,7 @@ export function PropietarioModal({ isOpen, onClose, onCreated }: PropietarioModa
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
@@ -117,13 +136,12 @@ export function PropietarioModal({ isOpen, onClose, onCreated }: PropietarioModa
               disabled={isSubmitting}
               className="px-4 py-2 text-xs font-bold bg-brand-orange text-white rounded-xl hover:bg-orange-600 transition shadow disabled:opacity-50 cursor-pointer"
             >
-              {isSubmitting ? 'Guardando...' : 'Guardar y Seleccionar'}
+              {isSubmitting ? 'Guardando...' : isEditing ? 'Guardar Cambios' : 'Guardar y Seleccionar'}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
-
-  return createPortal(modalContent, document.body);
 }

@@ -48,7 +48,7 @@ export function ZonaModal({ isOpen, onClose, tipo, padreId, onCreated }: ZonaMod
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <div>
             <label className="block text-xs font-bold uppercase text-slate-700 mb-1">
               Nombre de la {tituloTipo} <span className="text-red-500">*</span>
