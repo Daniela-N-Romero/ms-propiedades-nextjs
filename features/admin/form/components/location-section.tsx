@@ -1,11 +1,13 @@
 'use client';
-import { useEffect, useState } from 'react'
+
+import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { PropertyFormValues } from '@/features/admin/form/schemas/property-schema';
-import { getInputClass, getSelectClass } from '../utils/form-utils';
-import { LocationPicker } from './location-picker';
-import { ZonaModal } from '../../../catalogos/zonas/components/zona-modal';
-import type { ZonaServer } from '@/types/server-data';
+import { getInputClass } from '../utils/form-utils';
+import { LocationPicker } from './location/location-picker';
+import { ParqueSelectorCard } from './location/parque-selector-card';
+import { StandaloneZonaCascade } from './location/standalone-zona-cascade';
+import type { PropertyFormValues } from '@/features/admin/form/schemas/property-schema';
+import type { ZonaServer, ParqueIndustrialServer } from '@/types/server-data';
 
 interface LocationSectionProps {
   zonasPadre: ZonaServer[];
@@ -15,8 +17,11 @@ interface LocationSectionProps {
   setSelectedRegionId: (id: number) => void;
   selectedPartidoId: number;
   setSelectedPartidoId: (id: number) => void;
+  parquesIniciales?: ParqueIndustrialServer[];
   isPending: boolean;
 }
+
+type LocationMode = 'none' | 'parque' | 'standalone';
 
 export function LocationSection({
   zonasPadre,
@@ -26,57 +31,73 @@ export function LocationSection({
   setSelectedRegionId,
   selectedPartidoId,
   setSelectedPartidoId,
+  parquesIniciales = [],
   isPending,
 }: LocationSectionProps) {
-  const { register, watch, setValue, formState: { errors } } = useFormContext<PropertyFormValues>();
+  const {
+    register,
+    control,
+    setValue,
+    getValues,
+    clearErrors,
+    formState: { errors },
+  } = useFormContext<PropertyFormValues>();
 
-  const currentLat = useWatch<PropertyFormValues>({ name: 'latitud' }) ?? -34.78;
-  const currentLng = useWatch<PropertyFormValues>({ name: 'longitud' }) ?? -58.28;
-  const isMapConfirmed = useWatch<PropertyFormValues>({
-    name: 'isMapConfirmed',
-  }) ?? false;
+  // Valores reactivos del formulario
+  const currentLat = useWatch({ control, name: 'latitud' }) ?? -34.78;
+  const currentLng = useWatch({ control, name: 'longitud' }) ?? -58.28;
+  const isMapConfirmed = useWatch({ control, name: 'isMapConfirmed' }) ?? false;
+  const parqueIndustrialIdValue = useWatch({ control, name: 'parqueIndustrialId' });
+  const currentZonaId = useWatch({ control, name: 'zonaId' }) ?? 0;
 
-  // Estados locales para listas dinámicas e interacción con los Modales
+  // Catálogos locales que se actualizan si se crea/edita una región o parque en vivo
   const [listaRegiones, setListaRegiones] = useState<ZonaServer[]>(zonasPadre);
-  const [listaPartidos, setListaPartidos] = useState<ZonaServer[]>(partidosDisponibles);
-  const [listaLocalidades, setListaLocalidades] = useState<ZonaServer[]>(localidadesDisponibles);
-  const [parques, setParques] = useState<Array<{ id: number; nombre: string }>>([]);
-  const parqueIndustrialIdValue = watch('parqueIndustrialId');
+  const [listaParques, setListaParques] = useState<ParqueIndustrialServer[]>(parquesIniciales);
 
-    useEffect(() => {
-      fetch("/api/parques-industriales")
-        .then((res) => res.json())
-        .then((data) => {
-          if (Array.isArray(data)) {
-            setParques(data);
-          }
-        })
-        .catch((err) => console.error("Error al cargar parques:", err));
-    }, []);
-
-    // 2. Cuando los parques terminan de cargar, forzamos la actualización si venía un ID inicial
-    useEffect(() => {
-      if (parques.length > 0 && parqueIndustrialIdValue) {
-        setValue('parqueIndustrialId', Number(parqueIndustrialIdValue), {
-          shouldValidate: false,
-          shouldDirty: false,
-          shouldTouch: false,
-        });
-      }
-    }, [parques, parqueIndustrialIdValue, setValue]);
-
-  const [zonaModalConfig, setZonaModalConfig] = useState<{
-    isOpen: boolean;
-    tipo: 'region' | 'partido' | 'localidad';
-    padreId?: number | null;
-  }>({
-    isOpen: false,
-    tipo: 'region',
+  // Modo guiado: en edición detecta solo si ya tenía parque o zona cargada
+  const [locationMode, setLocationMode] = useState<LocationMode>(() => {
+    if (parqueIndustrialIdValue) return 'parque';
+    if (currentZonaId > 0) return 'standalone';
+    return 'none';
   });
 
+  const parqueSeleccionado =
+    listaParques.find((p) => p.id === Number(parqueIndustrialIdValue)) ?? null;
+
+  /**
+   * Copia al formulario los datos del Parque Industrial elegido:
+   * coordenadas, dirección sugerida y zonaId.
+   */
+  const applyParqueDefaults = (parque: ParqueIndustrialServer) => {
+    if (parque.latitud && parque.longitud) {
+      setValue('latitud', Number(parque.latitud), { shouldValidate: true, shouldDirty: true });
+      setValue('longitud', Number(parque.longitud), { shouldValidate: true, shouldDirty: true });
+      setValue('isMapConfirmed', true, { shouldValidate: true, shouldDirty: true });
+      clearErrors('isMapConfirmed');
+    }
+
+    if (!getValues('direccionPersonalizada')?.trim() && parque.direccionAcceso) {
+      setValue('direccionPersonalizada', `${parque.direccionAcceso} - ${parque.nombre}`, {
+        shouldDirty: true,
+      });
+    }
+
+    if (parque.zona) {
+      const localidad = parque.zona;
+      const partido = localidad.padre;
+      const regionId = partido?.padreId ?? partido?.id ?? null;
+
+      if (regionId) setSelectedRegionId(regionId);
+      if (partido?.id && partido.padreId) setSelectedPartidoId(partido.id);
+
+      setValue('zonaId', localidad.id, { shouldValidate: true, shouldDirty: true });
+      clearErrors('zonaId');
+    }
+  };
 
   return (
     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+      {/* TÍTULO */}
       <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
         <span className="flex items-center justify-center w-7 h-7 rounded-full bg-orange-100 text-brand-orange font-bold text-sm">
           2
@@ -84,258 +105,175 @@ export function LocationSection({
         <h2 className="text-base font-bold text-slate-900">Ubicación y Localización</h2>
       </div>
 
-      {/* PASO 1: PASO OBLIGATORIO DE MAPA */}
-      <div className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-        <div className="flex justify-between items-center">
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-            1. Ajustar Ubicación Exacta en el Mapa (Geolocalización) <span className="text-red-500">*</span>
-          </label>
-        </div>
-        <p className="text-xs text-slate-500">
-          Arrastrá el marcador sobre la parcela o dirección correcta antes de seleccionar la localidad.
+      {/* PASO 1: PREGUNTA INICIAL OBLIGATORIA (DEFINE EL RECORRIDO) */}
+      <div className="space-y-2">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
+          ¿La propiedad está dentro de un Parque Industrial?
         </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setLocationMode('parque')}
+            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              locationMode === 'parque'
+                ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 text-blue-950'
+                : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+            }`}
+          >
+            <span className="block text-xs font-bold">🏭 Sí, en Parque Industrial</span>
+            <span className="block text-[11px] opacity-80 mt-0.5">
+              Hereda zona, acceso y coordenadas base del parque.
+            </span>
+          </button>
 
-        <LocationPicker
-          latitud={currentLat || -34.78}
-          longitud={currentLng || -58.28}
-          onChangeLocation={(newLat, newLng) => {
-            setValue('latitud', newLat, {
+          <button
+            type="button"
+            onClick={() => {
+              setLocationMode('standalone');
+              setValue('parqueIndustrialId', null, { shouldDirty: true });
+            }}
+            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              locationMode === 'standalone'
+                ? 'border-brand-orange bg-orange-50 ring-2 ring-orange-200 text-slate-900'
+                : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+            }`}
+          >
+            <span className="block text-xs font-bold">📍 No, es independiente</span>
+            <span className="block text-[11px] opacity-80 mt-0.5">
+              Marcá el pin en el mapa y elegí Región, Partido y Localidad.
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* CAMINO A: PARQUE INDUSTRIAL */}
+      {locationMode === 'parque' && (
+        <ParqueSelectorCard
+          listaParques={listaParques}
+          parqueSeleccionado={parqueSeleccionado}
+          zonasPadre={listaRegiones}
+          currentLat={currentLat}
+          currentLng={currentLng}
+          currentZonaId={currentZonaId}
+          onSelectParque={(parque) => {
+            if (parque) applyParqueDefaults(parque);
+          }}
+          onParqueSaved={(guardado) => {
+            setListaParques((prev) => {
+              const exists = prev.some((item) => item.id === guardado.id);
+              return exists
+                ? prev.map((item) => (item.id === guardado.id ? guardado : item))
+                : [...prev, guardado];
+            });
+            setValue('parqueIndustrialId', guardado.id, {
               shouldValidate: true,
               shouldDirty: true,
-              shouldTouch: true,
             });
-            setValue('longitud', newLng, {
-              shouldValidate: true,
-              shouldDirty: true,
-              shouldTouch: true,
-            });
+            applyParqueDefaults(guardado);
           }}
         />
+      )}
 
-        {/* CHECKBOX DE CONFIRMACIÓN */}
-        <div className="space-y-1 mt-2">
-          <label
-            className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${errors.isMapConfirmed
-              ? 'bg-red-50 border-red-500 ring-1 ring-red-300'
-              : 'bg-white border-slate-300 hover:bg-slate-50'
-              }`}
-          >
-            <input
-              type="checkbox"
-              // Usamos register directamente para el checkbox
-              {...register('isMapConfirmed')}
-              checked={Boolean(isMapConfirmed)}
-              onChange={(e) => {
-                const isChecked = e.target.checked;
-                // Forzamos el valor booleano explícito en React Hook Form
-                setValue('isMapConfirmed', isChecked, {
-                  shouldValidate: true,
-                  shouldDirty: true,
-                  shouldTouch: true,
-                });
-              }}
-              className="w-5 h-5 accent-emerald-600 rounded cursor-pointer shrink-0"
-            />
-            <span className="text-xs font-bold text-slate-800 select-none">
-              📍 Confirmo que el marcador en el mapa está ubicado en la posición correcta <span className="text-red-500">*</span>
-            </span>
+      {/* MAPA (VISIBLE CUANDO YA SE ELIGIÓ UN MODO) */}
+      {locationMode !== 'none' && (
+        <div className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
+            Geolocalización en el Mapa <span className="text-red-500">*</span>
           </label>
+          <p className="text-xs text-slate-500">
+            {locationMode === 'parque'
+              ? 'Mapa centrado en el parque. Podés arrastrar el pin si querés señalar el lote exacto.'
+              : 'Arrastrá el marcador sobre la parcela o dirección correcta antes de elegir la localidad.'}
+          </p>
 
-          {/* MENSAJE DE ERROR */}
-          {errors.isMapConfirmed && (
-            <span className="text-xs font-semibold text-red-500 block pl-1">
-              ❌ {errors.isMapConfirmed.message as string}
-            </span>
+          <LocationPicker
+            latitud={currentLat}
+            longitud={currentLng}
+            onChangeLocation={(newLat, newLng) => {
+              setValue('latitud', newLat, {
+                shouldValidate: true,
+                shouldDirty: true,
+                shouldTouch: true,
+              });
+              setValue('longitud', newLng, {
+                shouldValidate: true,
+                shouldDirty: true,
+                shouldTouch: true,
+              });
+            }}
+          />
+
+          {/* EL CHECKBOX SOLO TIENE SENTIDO EN PROPIEDADES INDEPENDIENTES */}
+          {locationMode === 'standalone' && (
+            <div className="space-y-1 mt-2">
+              <label
+                className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                  errors.isMapConfirmed
+                    ? 'bg-red-50 border-red-500 ring-1 ring-red-300'
+                    : 'bg-white border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  {...register('isMapConfirmed')}
+                  checked={Boolean(isMapConfirmed)}
+                  onChange={(e) => {
+                    setValue('isMapConfirmed', e.target.checked, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                      shouldTouch: true,
+                    });
+                  }}
+                  className="w-5 h-5 accent-emerald-600 rounded cursor-pointer shrink-0"
+                />
+                <span className="text-xs font-bold text-slate-800 select-none">
+                  📍 Confirmo que el marcador en el mapa está ubicado en la posición correcta{' '}
+                  <span className="text-red-500">*</span>
+                </span>
+              </label>
+
+              {errors.isMapConfirmed && (
+                <span className="text-xs font-semibold text-red-500 block pl-1">
+                  ❌ {errors.isMapConfirmed.message as string}
+                </span>
+              )}
+            </div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* PASO 2: CASCADA DE ZONAS (Bloqueada si no se confirmó el mapa) */}
-      <div
-        className={`grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl border transition-all ${isMapConfirmed
-          ? 'bg-slate-100/70 border-slate-200'
-          : 'bg-slate-100/40 border-slate-200 opacity-60 pointer-events-none'
-          }`}
-      >
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-              2. Región Principal <span className="text-red-500">*</span>
-            </label>
-            <button
-              type="button"
-              onClick={() => setZonaModalConfig({ isOpen: true, tipo: 'region', padreId: null })}
-              className="text-[10px] font-bold text-brand-orange hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200 shadow-2xs"
-            >
-              ➕ Nueva
-            </button>
-          </div>
-          <select
-            value={selectedRegionId}
-            disabled={!isMapConfirmed}
-            onChange={(e) => {
-              const id = Number(e.target.value);
-              setSelectedRegionId(id);
-              setSelectedPartidoId(0);
-              setValue('zonaId', 0);
-            }}
-            className={getSelectClass(false)}
-          >
-            <option value={0}>Seleccionar Región...</option>
-            {zonasPadre.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-              3. Partido / Comuna <span className="text-red-500">*</span>
-            </label>
-            {selectedRegionId > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setZonaModalConfig({ isOpen: true, tipo: 'partido', padreId: selectedRegionId })
-                }
-                className="text-[10px] font-bold text-brand-orange hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200 shadow-2xs"
-              >
-                ➕ Nuevo
-              </button>
-            )}
-          </div>
-          <select
-            value={selectedPartidoId}
-            onChange={(e) => {
-              const id = Number(e.target.value);
-              setSelectedPartidoId(id);
-              setValue('zonaId', 0);
-            }}
-            disabled={!isMapConfirmed || !selectedRegionId || isPending}
-            className={getSelectClass(false)}
-          >
-            <option value={0}>
-              {!selectedRegionId ? '👈 Elija Región' : isPending ? 'Cargando...' : 'Seleccionar Partido...'}
-            </option>
-            {partidosDisponibles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <div className="flex justify-between items-center">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-              4. Localidad Específica <span className="text-red-500">*</span>
-            </label>
-            {selectedPartidoId > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setZonaModalConfig({ isOpen: true, tipo: 'localidad', padreId: selectedPartidoId })
-                }
-                className="text-[10px] font-bold text-brand-orange hover:underline bg-white px-1.5 py-0.5 rounded border border-slate-200 shadow-2xs"
-              >
-                ➕ Nueva
-              </button>
-            )}
-          </div>
-          <select
-            {...register('zonaId', { valueAsNumber: true })}
-            disabled={!isMapConfirmed || !selectedPartidoId || isPending}
-            className={getSelectClass(!!errors.zonaId)}
-          >
-            <option value={0}>
-              {!selectedPartidoId ? '👈 Elija Partido' : isPending ? 'Cargando...' : 'Seleccionar Localidad...'}
-            </option>
-            {localidadesDisponibles.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.nombre}
-              </option>
-            ))}
-          </select>
-          {errors.zonaId && <span className="text-xs font-semibold text-red-500 mt-1 block">❌ {errors.zonaId.message}</span>}
-        </div>
-      </div>
+      {/* CAMINO B: CASCADA DE ZONAS (SOLO PARA INDEPENDIENTES) */}
+      {locationMode === 'standalone' && (
+        <StandaloneZonaCascade
+          isMapConfirmed={Boolean(isMapConfirmed)}
+          isPending={isPending}
+          zonasPadre={listaRegiones}
+          partidosDisponibles={partidosDisponibles}
+          localidadesDisponibles={localidadesDisponibles}
+          selectedRegionId={selectedRegionId}
+          setSelectedRegionId={setSelectedRegionId}
+          selectedPartidoId={selectedPartidoId}
+          setSelectedPartidoId={setSelectedPartidoId}
+          onRegionCreated={(nueva) => setListaRegiones((prev) => [...prev, nueva])}
+        />
+      )}
 
       {/* DIRECCIÓN DE REFERENCIA */}
-      <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-          Dirección / Referencia Comercial
-        </label>
-        <p className="text-xs text-slate-500 mb-1">
-          Esta será la dirección que se mostrará al público.
-        </p>
-        <input
-          {...register('direccionPersonalizada')}
-          placeholder="Ej: Colectora Au. Bs As - La Plata Km 38, Parque Industrial Hudson"
-          className={getInputClass(!!errors.direccionPersonalizada)}
-        />
-      </div>
-      
-      {/* SELECTOR DE PARQUE INDUSTRIAL (OPCIONAL) */}
-      <div className="space-y-1.5">
-        <label >
-          <p className="block text-xs font-bold uppercase tracking-wider text-slate-700">Parque Industrial (Opcional)</p>
+      {locationMode !== 'none' && (
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+            Dirección / Referencia Comercial
+          </label>
           <p className="text-xs text-slate-500 mb-1">
-            Asigna esta propiedad a un parque cerrado/logístico
+            Esta será la dirección que se mostrará al público.
           </p>
-        </label>
-
-        <select
-            value={parqueIndustrialIdValue ? String(parqueIndustrialIdValue) : ""}
-            onChange={(e) => {
-              const val = e.target.value;
-              setValue(
-                "parqueIndustrialId",
-                val === "" || val === null ? null : Number(val),
-                { shouldValidate: true, shouldDirty: true }
-              );
-            }}
-            className={getSelectClass(!!errors.parqueIndustrialId)}
-          >
-            <option value="">-- Ninguno (Propiedad Standalone / fuera de parque) --</option>
-            {parques.map((parque) => (
-              <option key={parque.id} value={String(parque.id)}>
-                {parque.nombre}
-              </option>
-            ))}
-          </select>
-      </div>
-
-      {/* MODAL DE ZONAS */}
-      <ZonaModal
-        isOpen={zonaModalConfig.isOpen}
-        tipo={zonaModalConfig.tipo}
-        padreId={zonaModalConfig.padreId}
-        onClose={() => setZonaModalConfig((prev) => ({ ...prev, isOpen: false }))}
-        onCreated={(nueva) => {
-          if (zonaModalConfig.tipo === 'region') {
-            setListaRegiones((prev) => [...prev, nueva as any]);
-            setSelectedRegionId(nueva.id);
-            // Limpiamos los niveles inferiores para la nueva región
-            setListaPartidos([]);
-            setListaLocalidades([]);
-            setSelectedPartidoId(0);
-            setValue('zonaId', 0);
-          } else if (zonaModalConfig.tipo === 'partido') {
-            setListaPartidos((prev) => [...prev, nueva as any]);
-            setSelectedPartidoId(nueva.id);
-            // Limpiamos las localidades del partido anterior
-            setListaLocalidades([]);
-            setValue('zonaId', 0);
-          } else if (zonaModalConfig.tipo === 'localidad') {
-            setListaLocalidades((prev) => [...prev, nueva as any]);
-            setValue('zonaId', nueva.id, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
-          }
-        }}
-      />
-
+          <input
+            {...register('direccionPersonalizada')}
+            placeholder="Ej: Colectora Au. Bs As - La Plata Km 38, Parque Industrial Hudson"
+            className={getInputClass(!!errors.direccionPersonalizada)}
+          />
+        </div>
+      )}
     </div>
   );
 }
