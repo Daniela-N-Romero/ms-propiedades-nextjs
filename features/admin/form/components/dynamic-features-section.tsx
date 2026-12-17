@@ -1,344 +1,430 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useFormContext, useWatch } from 'react-hook-form';
-import { CARACTERISTICAS_CATALOGO } from '@/types/caracteristicas';
-import type { PropertyFormValues } from '../schemas/property-schema';
-
-// Catálogo organizado de emojis para propiedades
-const CATEGORIAS_EMOJIS = [
-  {
-    nombre: 'Estructura e Industria',
-    emojis: ['🏗️', '🏭', '🚛', '🚚', '⚙️', '📐', '🧱', '📦', '🚪', '🔒', '🗝️'],
-  },
-  {
-    nombre: 'Servicios e Instalaciones',
-    emojis: ['⚡', '💧', '🔥', '🧯', '🌊', '🌧️', '❄️', '🌡️', '💡', '🚿', '🍽️'],
-  },
-  {
-    nombre: 'Inmueble y Espacios',
-    emojis: ['🏢', '🏬', '🏠', '🌳', '🛡️', '👥', '🚗', '🏊', '🍖', '🧺', '🔔', '✨'],
-  },
-];
+import { useState } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
+import { Plus, X } from "lucide-react";
+import { CARACTERISTICAS_CATALOGO } from "@/types/caracteristicas";
+import {
+	FeatureLineIcon,
+	CUSTOM_LUCIDE_ICONS,
+} from "@/components/ui/feature-icon-mapper"; // 👈 Ajustá esta ruta a la tuya
+import type { PropertyFormValues } from "../schemas/property-schema";
 
 interface CustomFeatureItem {
-  label: string;
-  icon: string;
-  custom: boolean;
+	label: string;
+	icon: string;
+	custom: boolean;
 }
 
-export function DynamicFeaturesSection({ mercadoSlugActual }: { mercadoSlugActual: string }) {
-  const { getValues, setValue } = useFormContext<PropertyFormValues>();
-  
-  const [nuevoNombre, setNuevoNombre] = useState('');
-  const [nuevoEmoji, setNuevoEmoji] = useState('✨');
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+export function DynamicFeaturesSection({
+	mercadoSlugActual,
+}: {
+	mercadoSlugActual: string;
+}) {
+	const { getValues, setValue } = useFormContext<PropertyFormValues>();
+	const [nuevoNombre, setNuevoNombre] = useState("");
+	const [nuevoIconKey, setNuevoIconKey] = useState<string>("pisoHormigon");
+	const [showIconPicker, setShowIconPicker] = useState(false);
 
-  const caracteristicas = useWatch<PropertyFormValues>({
-    name: 'caracteristicas',
-  }) || {};
+	const caracteristicas = (useWatch<PropertyFormValues>({
+		name: "caracteristicas",
+	}) || {}) as Record<string, any>;
 
-  const caracteristicasFiltradas = CARACTERISTICAS_CATALOGO.filter((item) =>
-    item.mercados.includes(mercadoSlugActual as any)
-  );
+	const caracteristicasFiltradas = CARACTERISTICAS_CATALOGO.filter((item) =>
+		item.mercados.includes(mercadoSlugActual as any),
+	);
 
-  // Módulos de cambio
-  const handleToggleBoolean = (e: React.MouseEvent, key: string) => {
-    e.preventDefault();
-    const current = { ...(getValues('caracteristicas') || {}) };
-    if (current[key]) {
-      delete current[key];
-    } else {
-      current[key] = true;
-    }
-    setValue('caracteristicas', current, { shouldDirty: true });
-  };
+	const handleToggleBoolean = (e: React.MouseEvent, key: string) => {
+		e.preventDefault();
+		const current = { ...(getValues("caracteristicas") || {}) };
+		if (current[key]) {
+			delete current[key];
+		} else {
+			current[key] = true;
+		}
+		setValue("caracteristicas", current, { shouldDirty: true });
+	};
 
-  const handleValueChange = (key: string, val: any) => {
-    const current = { ...(getValues('caracteristicas') || {}) };
-    if (val === '' || val === null || val === undefined) {
-      delete current[key];
-    } else {
-      current[key] = val;
-    }
-    setValue('caracteristicas', current, { shouldDirty: true });
-  };
+	const handleValueChange = (key: string, val: any) => {
+		const current = { ...(getValues("caracteristicas") || {}) };
+		if (val === "" || val === null || val === undefined) {
+			delete current[key];
+		} else {
+			current[key] = val;
+		}
+		setValue("caracteristicas", current, { shouldDirty: true });
+	};
 
-  const handleHybridChange = (key: string, field: 'activo' | 'modo' | 'valor', val: any, defaultUnit = 'cant') => {
-    const current = { ...(getValues('caracteristicas') || {}) };
-    const prev = current[key] && typeof current[key] === 'object' ? current[key] : {};
+	const handleHybridChange = (
+		key: string,
+		field: "activo" | "modo" | "valor",
+		val: any,
+		defaultUnit = "cant",
+	) => {
+		const current = { ...(getValues("caracteristicas") || {}) };
+		const prev = current[key];
 
-    if (field === 'activo') {
-      if (!val) {
-        delete current[key];
-      } else {
-        current[key] = { modo: prev.modo || defaultUnit, valor: prev.valor || '' };
-      }
-    } else {
-      current[key] = { ...prev, [field]: val };
-    }
-    setValue('caracteristicas', current, { shouldDirty: true });
-  };
+		if (field === "activo") {
+			if (!val) {
+				delete current[key];
+			} else {
+				// true limpio: indica "Sí, tiene" sin obligar a cargar cantidad ni m²
+				current[key] = true;
+			}
+		} else if (field === "valor") {
+			if (val === "" || val === null || val === undefined) {
+				// Si borra el número, mantiene activo el campo como booleano (true)
+				current[key] = true;
+			} else {
+				const modoPrev =
+					typeof prev === "object" ? prev?.modo || defaultUnit : defaultUnit;
+				current[key] = { modo: modoPrev, valor: val };
+			}
+		} else if (field === "modo") {
+			const valorPrev = typeof prev === "object" ? (prev?.valor ?? "") : "";
+			current[key] = valorPrev !== "" ? { modo: val, valor: valorPrev } : true;
+		}
 
-  // ➕ AGREGAR CARACTERÍSTICA PERSONALIZADA
-  const handleAgregarCustom = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nuevoNombre.trim()) return;
+		setValue("caracteristicas", current, { shouldDirty: true });
+	};
 
-    const current = { ...(getValues('caracteristicas') || {}) };
-    const customKey = `custom_${Date.now()}`;
+	const handleAgregarCustom = () => {
+		if (!nuevoNombre.trim()) return;
 
-    current[customKey] = {
-      label: nuevoNombre.trim(),
-      icon: nuevoEmoji || '✨',
-      custom: true,
-    };
+		const current = { ...(getValues("caracteristicas") || {}) };
+		const customKey = `custom_${Date.now()}`;
 
-    setValue('caracteristicas', current, { shouldDirty: true });
-    setNuevoNombre('');
-    setShowEmojiPicker(false);
-  };
+		current[customKey] = {
+			label: nuevoNombre.trim(),
+			icon: nuevoIconKey,
+			custom: true,
+		};
 
-  const handleEliminarCustom = (key: string) => {
-    const current = { ...(getValues('caracteristicas') || {}) };
-    delete current[key];
-    setValue('caracteristicas', current, { shouldDirty: true });
-  };
+		setValue("caracteristicas", current, { shouldDirty: true });
+		setNuevoNombre("");
+		setShowIconPicker(false);
+	};
 
-  const customItems = Object.entries(caracteristicas).filter(
-    ([_, val]) => typeof val === 'object' && val !== null && (val as CustomFeatureItem).custom === true
-  ) as [string, CustomFeatureItem][];
+	const handleEliminarCustom = (key: string) => {
+		const current = { ...(getValues("caracteristicas") || {}) };
+		delete current[key];
+		setValue("caracteristicas", current, { shouldDirty: true });
+	};
 
-  return (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-      <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center justify-between">
-        <span>✨ Especificaciones de {mercadoSlugActual.toUpperCase()}</span>
-        <span className="text-xs font-normal text-slate-500">
-          ({caracteristicasFiltradas.length} opciones disponibles)
-        </span>
-      </h2>
+	const customItems = Object.entries(caracteristicas).filter(
+		([, val]) =>
+			typeof val === "object" &&
+			val !== null &&
+			(val as CustomFeatureItem).custom === true,
+	) as [string, CustomFeatureItem][];
 
-      {/* GRILLA CATÁLOGO PRINCIPAL */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        {caracteristicasFiltradas.map((item) => {
-          const rawVal = caracteristicas[item.key];
+	return (
+		<div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+			<div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+				<h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
+					Especificaciones de {mercadoSlugActual}
+				</h2>
+				<span className="text-[11px] font-medium text-slate-500">
+					{caracteristicasFiltradas.length} disponibles
+				</span>
+			</div>
 
-          // SELECT
-          if (item.tipoInput === 'select') {
-            return (
-              <div key={item.key} className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1 truncate">
-                  <span>{item.icon}</span> {item.label}
-                </label>
-                <select
-                  value={typeof rawVal === 'string' ? rawVal : ''}
-                  onChange={(e) => handleValueChange(item.key, e.target.value)}
-                  className="w-full text-xs p-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-brand-orange"
-                >
-                  <option value="">-- No especifica --</option>
-                  {item.opcionesSelect?.map((op) => (
-                    <option key={op.value} value={op.value}>
-                      {op.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            );
-          }
+			{/* GRILLA COMPACTA */}
+			<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+				{caracteristicasFiltradas.map((item) => {
+					const rawVal = caracteristicas[item.key];
 
-          // HÍBRIDO (BOLEANO + CANTIDAD O M2)
-          if (item.tipoInput === 'boolean_or_value') {
-            const isChecked = Boolean(rawVal);
-            const defaultUnit = item.unidadesDisponibles?.[0]?.value || 'cant';
-            const modoActual = typeof rawVal === 'object' ? rawVal?.modo || defaultUnit : defaultUnit;
-            const valorActual = typeof rawVal === 'object' ? rawVal?.valor ?? '' : (typeof rawVal === 'number' ? rawVal : '');
+					// SELECT (ej: Potencia Eléctrica, Categoría Industrial)
+					if (item.tipoInput === "select") {
+						return (
+							<div
+								key={item.key}
+								className={`p-2 rounded-xl border space-y-1 transition-colors ${
+									rawVal
+										? "bg-slate-50 border-slate-400"
+										: "bg-white border-slate-200"
+								}`}
+							>
+								<label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5 truncate">
+									<FeatureLineIcon
+										featureKey={item.key}
+										rawEmoji={item.icon}
+										className="w-3.5 h-3.5 text-slate-500 shrink-0"
+									/>
+									<span className="truncate">{item.label}</span>
+								</label>
+								<select
+									value={typeof rawVal === "string" ? rawVal : ""}
+									onChange={(e) => handleValueChange(item.key, e.target.value)}
+									className="w-full text-[11px] p-1 bg-white border border-slate-300 rounded-lg font-medium text-slate-800 outline-none focus:border-slate-500"
+								>
+									<option value="">No especifica</option>
+									{item.opcionesSelect?.map((op) => (
+										<option key={op.value} value={op.value}>
+											{op.label}
+										</option>
+									))}
+								</select>
+							</div>
+						);
+					}
 
-            return (
-              <div
-                key={item.key}
-                className={`p-3 rounded-xl border transition-all ${
-                  isChecked
-                    ? 'bg-orange-50/70 border-brand-orange shadow-xs'
-                    : 'bg-white border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={(e) => handleHybridChange(item.key, 'activo', e.target.checked, defaultUnit)}
-                      className="accent-brand-orange rounded cursor-pointer"
-                    />
-                    <span>{item.icon}</span> {item.label}
-                  </label>
-                </div>
+					// HÍBRIDO (Oficinas, Baños: checkbox = "Sí", valor y unidad opcionales)
+					if (item.tipoInput === "boolean_or_value") {
+						const isChecked = Boolean(rawVal);
+						const defaultUnit = item.unidadesDisponibles?.[0]?.value || "cant";
+						const modoActual =
+							typeof rawVal === "object"
+								? rawVal?.modo || defaultUnit
+								: defaultUnit;
+						const valorActual =
+							typeof rawVal === "object"
+								? (rawVal?.valor ?? "")
+								: typeof rawVal === "number"
+									? rawVal
+									: "";
 
-                {isChecked && (
-                  <div className="flex items-center gap-1.5 pt-1">
-                    <input
-                      type="number"
-                      placeholder="Valor"
-                      value={valorActual}
-                      onChange={(e) => handleHybridChange(item.key, 'valor', e.target.value, defaultUnit)}
-                      className="w-1/2 text-xs p-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 outline-none focus:ring-2 focus:ring-brand-orange"
-                    />
-                    <select
-                      value={modoActual}
-                      onChange={(e) => handleHybridChange(item.key, 'modo', e.target.value, defaultUnit)}
-                      className="w-1/2 text-[11px] p-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-brand-orange"
-                    >
-                      {item.unidadesDisponibles?.map((u) => (
-                        <option key={u.value} value={u.value}>
-                          {u.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-            );
-          }
+						return (
+							<div
+								key={item.key}
+								className={`p-2 rounded-xl border transition-colors ${
+									isChecked
+										? "bg-orange-50/60 border-brand-orange"
+										: "bg-white border-slate-200 hover:bg-slate-50"
+								}`}
+							>
+								<label className="text-[11px] font-semibold text-slate-800 flex items-center gap-1.5 cursor-pointer">
+									<input
+										type="checkbox"
+										checked={isChecked}
+										onChange={(e) =>
+											handleHybridChange(
+												item.key,
+												"activo",
+												e.target.checked,
+												defaultUnit,
+											)
+										}
+										className="w-3.5 h-3.5 accent-brand-orange rounded cursor-pointer shrink-0"
+									/>
+									<FeatureLineIcon
+										featureKey={item.key}
+										rawEmoji={item.icon}
+										className="w-3.5 h-3.5 text-slate-600 shrink-0"
+									/>
+									<span className="truncate">{item.label}</span>
+								</label>
 
-          // NUMÉRICO
-          if (item.tipoInput === 'number') {
-            return (
-              <div key={item.key} className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1 truncate">
-                  <span>{item.icon}</span> {item.label}
-                </label>
-                <input
-                  type="number"
-                  placeholder="0"
-                  value={typeof rawVal === 'number' || typeof rawVal === 'string' ? rawVal : ''}
-                  onChange={(e) => handleValueChange(item.key, e.target.value)}
-                  className="w-full text-xs p-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 outline-none focus:ring-2 focus:ring-brand-orange"
-                />
-              </div>
-            );
-          }
+								{isChecked && (
+									<div className="flex items-center gap-1 mt-1.5">
+										<input
+											type="number"
+											placeholder="Opcional"
+											value={valorActual}
+											onChange={(e) =>
+												handleHybridChange(
+													item.key,
+													"valor",
+													e.target.value,
+													defaultUnit,
+												)
+											}
+											className="w-1/2 text-[11px] px-1.5 py-1 bg-white border border-slate-300 rounded-md font-medium text-slate-800 outline-none focus:border-brand-orange"
+										/>
+										<select
+											value={modoActual}
+											onChange={(e) =>
+												handleHybridChange(
+													item.key,
+													"modo",
+													e.target.value,
+													defaultUnit,
+												)
+											}
+											className="w-1/2 text-[11px] px-1 py-1 bg-white border border-slate-300 rounded-md text-slate-700 outline-none focus:border-brand-orange"
+										>
+											{item.unidadesDisponibles?.map((u) => (
+												<option key={u.value} value={u.value}>
+													{u.label === "Superficie (m²)" ? "m²" : "Cant."}
+												</option>
+											))}
+										</select>
+									</div>
+								)}
+							</div>
+						);
+					}
 
-          // TOGGLE BOOLEANO
-          const isSelected = Boolean(rawVal);
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={(e) => handleToggleBoolean(e, item.key)}
-              className={`flex items-center gap-2 p-3 text-xs font-semibold rounded-xl border transition-all text-left cursor-pointer ${
-                isSelected
-                  ? 'bg-orange-50 border-brand-orange text-brand-orange shadow-xs font-bold'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <span className="text-base">{item.icon}</span>
-              <span className="truncate">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+					// NUMÉRICO (Altura, Dormitorios, Cocheras)
+					if (item.tipoInput === "number") {
+						return (
+							<div
+								key={item.key}
+								className={`p-2 rounded-xl border space-y-1 transition-colors ${
+									rawVal
+										? "bg-slate-50 border-slate-400"
+										: "bg-white border-slate-200"
+								}`}
+							>
+								<label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5 truncate">
+									<FeatureLineIcon
+										featureKey={item.key}
+										rawEmoji={item.icon}
+										className="w-3.5 h-3.5 text-slate-500 shrink-0"
+									/>
+									<span className="truncate">{item.label}</span>
+								</label>
+								<input
+									type="number"
+									placeholder="—"
+									value={
+										typeof rawVal === "number" || typeof rawVal === "string"
+											? rawVal
+											: ""
+									}
+									onChange={(e) => handleValueChange(item.key, e.target.value)}
+									className="w-full text-[11px] px-2 py-1 bg-white border border-slate-300 rounded-lg font-medium text-slate-800 outline-none focus:border-slate-500"
+								/>
+							</div>
+						);
+					}
 
-      {/* 🛠️ SECCIÓN: CARACTERÍSTICA PERSONALIZADA CON MINI TECLADO DE EMOJIS */}
-      <div className="pt-4 border-t border-slate-100 bg-slate-50/50 p-4 rounded-xl border border-slate-200 space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-          <span>➕</span> ¿Falta alguna característica específica?
-        </h3>
+					// TOGGLE BOOLEANO
+					const isSelected = Boolean(rawVal);
+					return (
+						<button
+							key={item.key}
+							type="button"
+							onClick={(e) => handleToggleBoolean(e, item.key)}
+							className={`flex items-center gap-1.5 px-2.5 py-2 text-[11px] rounded-xl border transition-colors text-left cursor-pointer ${
+								isSelected
+									? "bg-orange-50/70 border-brand-orange text-slate-900 font-semibold"
+									: "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-medium"
+							}`}
+						>
+							<FeatureLineIcon
+								featureKey={item.key}
+								rawEmoji={item.icon}
+								className={`w-3.5 h-3.5 shrink-0 ${
+									isSelected ? "text-brand-orange" : "text-slate-400"
+								}`}
+							/>
+							<span className="truncate">{item.label}</span>
+						</button>
+					);
+				})}
+			</div>
 
-        <div className="flex flex-col sm:flex-row gap-2 items-center relative">
-          {/* BOTÓN + POPOVER DEL SELECTOR DE EMOJI */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-              className="w-11 h-10 flex items-center justify-center text-lg bg-white border border-slate-300 rounded-xl hover:border-brand-orange shadow-2xs cursor-pointer transition-colors"
-              title="Seleccionar emoji"
-            >
-              {nuevoEmoji}
-            </button>
+			{/* CARACTERÍSTICA PERSONALIZADA (COMPACTA Y SOBRIA) */}
+			{/* CARACTERÍSTICA PERSONALIZADA CON SELECTOR DE ÍCONOS LUCIDE */}
+			<div className="pt-3 border-t border-slate-100 space-y-2.5">
+				<span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+					Agregar característica personalizada
+				</span>
 
-            {/* MINI KEYBOARD DE EMOJIS */}
-            {showEmojiPicker && (
-              <div className="absolute top-12 left-0 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 w-64 space-y-3">
-                <div className="flex justify-between items-center border-b border-slate-100 pb-1.5">
-                  <span className="text-[11px] font-bold text-slate-700">Elegí un ícono</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowEmojiPicker(false)}
-                    className="text-xs text-slate-400 hover:text-slate-600 font-bold"
-                  >
-                    ✕
-                  </button>
-                </div>
+				<div className="flex items-center gap-2 relative">
+					{/* BOTÓN + POPOVER DE ÍCONOS */}
+					<div className="relative">
+						<button
+							type="button"
+							onClick={() => setShowIconPicker((prev) => !prev)}
+							title="Elegir ícono"
+							className="w-10 h-9 flex items-center justify-center bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl transition cursor-pointer"
+						>
+							<FeatureLineIcon
+								featureKey={nuevoIconKey}
+								className="w-4 h-4 text-slate-700"
+							/>
+						</button>
 
-                <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
-                  {CATEGORIAS_EMOJIS.map((cat) => (
-                    <div key={cat.nombre}>
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
-                        {cat.nombre}
-                      </span>
-                      <div className="grid grid-cols-6 gap-1">
-                        {cat.emojis.map((emo) => (
-                          <button
-                            key={emo}
-                            type="button"
-                            onClick={() => {
-                              setNuevoEmoji(emo);
-                              setShowEmojiPicker(false);
-                            }}
-                            className={`p-1 text-base hover:bg-orange-50 rounded-lg text-center transition-transform hover:scale-110 cursor-pointer ${
-                              nuevoEmoji === emo ? 'bg-orange-100 ring-1 ring-brand-orange' : ''
-                            }`}
-                          >
-                            {emo}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+						{showIconPicker && (
+							<div className="absolute bottom-11 left-0 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl p-2.5 w-60 space-y-2">
+								<div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+									<span className="text-[11px] font-bold text-slate-700">
+										Elegí un ícono
+									</span>
+									<button
+										type="button"
+										onClick={() => setShowIconPicker(false)}
+										className="text-slate-400 hover:text-slate-600 cursor-pointer"
+									>
+										<X className="w-3.5 h-3.5" />
+									</button>
+								</div>
 
-          <input
-            type="text"
-            placeholder="Ej: Piso de Hormigón H30, Entrada de camión, Desagües pluviales..."
-            value={nuevoNombre}
-            onChange={(e) => setNuevoNombre(e.target.value)}
-            className="flex-1 text-xs p-2.5 bg-white border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-brand-orange"
-          />
+								<div className="grid grid-cols-5 gap-1">
+									{CUSTOM_LUCIDE_ICONS.map(({ key, label, Icon }) => (
+										<button
+											key={key}
+											type="button"
+											title={label}
+											onClick={() => {
+												setNuevoIconKey(key);
+												setShowIconPicker(false);
+											}}
+											className={`p-2 rounded-lg flex items-center justify-center transition cursor-pointer ${
+												nuevoIconKey === key
+													? "bg-orange-50 text-brand-orange ring-1 ring-brand-orange"
+													: "text-slate-600 hover:bg-slate-100"
+											}`}
+										>
+											<Icon className="w-4 h-4" strokeWidth={1.9} />
+										</button>
+									))}
+								</div>
+							</div>
+						)}
+					</div>
 
-          <button
-            type="button"
-            onClick={handleAgregarCustom}
-            className="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition cursor-pointer whitespace-nowrap"
-          >
-            + Agregar
-          </button>
-        </div>
+					<input
+						type="text"
+						placeholder="Ej: Piso de Hormigón H30, Desagües pluviales..."
+						value={nuevoNombre}
+						onChange={(e) => setNuevoNombre(e.target.value)}
+						onKeyDown={(e) => {
+							if (e.key === "Enter") {
+								e.preventDefault();
+								handleAgregarCustom();
+							}
+						}}
+						className="flex-1 text-xs px-3 py-2 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl outline-none focus:border-slate-500"
+					/>
 
-        {/* LISTADO DE PERSONALIZADAS AGREGADAS */}
-        {customItems.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-2">
-            {customItems.map(([key, item]) => (
-              <span
-                key={key}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-300 text-slate-800 text-xs font-bold rounded-lg shadow-2xs"
-              >
-                <span>{item.icon}</span>
-                <span>{item.label}</span>
-                <button
-                  type="button"
-                  onClick={() => handleEliminarCustom(key)}
-                  className="text-red-500 hover:text-red-700 ml-1 font-bold cursor-pointer"
-                >
-                  ✕
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+					<button
+						type="button"
+						onClick={handleAgregarCustom}
+						className="inline-flex items-center gap-1 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition cursor-pointer whitespace-nowrap"
+					>
+						<Plus className="w-3.5 h-3.5" /> Agregar
+					</button>
+				</div>
+
+				{customItems.length > 0 && (
+					<div className="flex flex-wrap gap-1.5">
+						{customItems.map(([key, item]) => (
+							<span
+								key={key}
+								className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-300 text-slate-800 text-[11px] font-medium rounded-lg"
+							>
+								<FeatureLineIcon
+									featureKey={key}
+									rawEmoji={item.icon}
+									className="w-3.5 h-3.5 text-slate-500"
+								/>
+								<span>{item.label}</span>
+								<button
+									type="button"
+									onClick={() => handleEliminarCustom(key)}
+									className="text-slate-400 hover:text-red-600 cursor-pointer"
+									aria-label="Eliminar característica"
+								>
+									<X className="w-3 h-3" />
+								</button>
+							</span>
+						))}
+					</div>
+				)}
+			</div>
+		</div>
+	);
 }

@@ -3,9 +3,9 @@
 import { useFormContext, Controller, useWatch } from 'react-hook-form';
 import { PropertyFormValues } from '@/features/admin/form/schemas/property-schema';
 import { getInputClass } from '../utils/form-utils';
-import { ImageUploader } from './image-uploader';
-import { PdfUploader } from './pdf-uploader';
-import { MetaImageUploader } from './meta-image-uploader';
+import { ImageUploader } from './multimedia/image-uploader';
+import { PdfUploader } from './multimedia/pdf-uploader';
+import { MetaImageUploader } from './multimedia/meta-image-uploader';
 import { useState } from 'react';
 
 interface MultimediaSectionProps {
@@ -22,7 +22,7 @@ export function MultimediaSection({ propertyId }: MultimediaSectionProps) {
   }) || [];
 
   return (
-    <div id="multimedia" className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+    <div id="multimedia" className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
       <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
         <span className="flex items-center justify-center w-7 h-7 rounded-full bg-orange-100 text-brand-orange font-bold text-sm">
           3

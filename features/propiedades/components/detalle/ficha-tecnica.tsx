@@ -1,7 +1,7 @@
 import { formatPrecio } from "@/lib/utils-formatting";
 import { ICONOS_CARACTERISTICAS } from "@/types/caracteristicas";
 import { DescripcionExpandible } from "./descripcion-expandible";
-import { FeatureLineIcon } from "./feature-icon-mapper";
+import { FeatureLineIcon } from "../../../../components/ui/feature-icon-mapper";
 
 interface FichaTecnicaProps {
   precio: number;

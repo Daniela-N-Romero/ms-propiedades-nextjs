@@ -35,6 +35,19 @@ export const CARACTERISTICAS_CATALOGO: CaracteristicaDefinicion[] = [
       { label: 'Trifásica', value: 'Trifásica' },
     ]
   },
+  //CATEGORIA INDUSTRIAL
+  {
+  key: 'categoriaIndustrial',
+  label: 'Categoría Industrial',
+  icon: '🏭',
+  mercados: ['industrial', 'terrenos'],
+  tipoInput: 'select',
+  opcionesSelect: [
+    { label: 'I', value: 'I' },
+    { label: 'I y II', value: 'I y II' },
+    { label: 'I, II y III', value: 'I, II y III' },
+  ],
+},
 
   // 🏢 OFICINAS Y BAÑOS (HÍBRIDOS CON ELECCIÓN DE UNIDAD)
   { 
