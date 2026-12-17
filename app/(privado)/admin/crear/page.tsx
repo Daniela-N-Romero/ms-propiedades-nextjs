@@ -6,7 +6,7 @@ import { Suspense } from 'react';
 
 export default async function CrearPropiedadPage() {
 
-  const { propiedad, mercados, subtipos, zonasPadre, localidades, agentes, propietarios, colegas} = await getFormData();
+  const { propiedad, mercados, subtipos, zonasPadre, localidades, agentes, propietarios, colegas, parques} = await getFormData();
   
   return (
     <div className="py-8 bg-slate-50 min-h-screen">
@@ -19,7 +19,8 @@ export default async function CrearPropiedadPage() {
         localidadesIniciales ={localidades}
         agentes ={agentes}
         propietarios ={propietarios}
-        colegas ={colegas}              
+        colegas ={colegas}       
+        parques={parques}       
         />
         
         </Suspense>

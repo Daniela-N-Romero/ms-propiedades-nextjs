@@ -14,7 +14,7 @@ export default async function EditarPropiedadPage({ params }: EditarPropiedadPag
     notFound();
   }
 
-  const { propiedad, mercados, subtipos, zonasPadre, localidades, agentes, propietarios, colegas } =
+  const { propiedad, mercados, subtipos, zonasPadre, localidades, agentes, propietarios, colegas, parques } =
     await getFormData(propertyId);
 
   if (!propiedad) {
@@ -32,6 +32,7 @@ export default async function EditarPropiedadPage({ params }: EditarPropiedadPag
         agentes={agentes}
         propietarios={propietarios}
         colegas={colegas}
+        parques={parques}    
       />
     </div>
   );
