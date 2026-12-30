@@ -10,7 +10,7 @@ interface StarButtonProps {
   initialIsFeatured: boolean;
 }
 
-export default function StarButton({ propiedadId, initialIsFeatured }: StarButtonProps) {
+export function StarButton({ propiedadId, initialIsFeatured }: StarButtonProps) {
   const [isFeatured, setIsFeatured] = useState(initialIsFeatured);
   const [isPending, startTransition] = useTransition();
   const { alertState, showAlert, closeAlert } = useAlertModal();
